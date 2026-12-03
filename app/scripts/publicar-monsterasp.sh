@@ -29,6 +29,16 @@ touch "$WWWROOT/.gitkeep"
 
 echo "== API (.NET, Release)"
 cd "$BACKEND_DIR"
+
+# O publish é recriado do zero, mas o web.config do IIS não é gerado pelo
+# publish no Linux; preservar o arquivo versionado evita um pacote sem
+# ASP.NET Core Module.
+WEB_CONFIG_TMP=""
+if [[ -f "$SAIDA/web.config" ]]; then
+  WEB_CONFIG_TMP="$(mktemp)"
+  cp "$SAIDA/web.config" "$WEB_CONFIG_TMP"
+fi
+
 rm -rf "$SAIDA"
 dotnet restore ColetaSeletiva.slnx --locked-mode
 dotnet publish src/ColetaSeletiva.Api/ColetaSeletiva.Api.csproj \
@@ -36,6 +46,11 @@ dotnet publish src/ColetaSeletiva.Api/ColetaSeletiva.Api.csproj \
   --no-restore \
   --self-contained false \
   --output "$SAIDA"
+
+if [[ -n "$WEB_CONFIG_TMP" ]]; then
+  cp "$WEB_CONFIG_TMP" "$SAIDA/web.config"
+  rm -f "$WEB_CONFIG_TMP"
+fi
 
 echo "== Empacotando $PACOTE"
 rm -f "$PACOTE"
