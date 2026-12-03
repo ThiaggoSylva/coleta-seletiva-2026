@@ -61,7 +61,7 @@ as variáveis de ambiente e a reversão estão em
 | Microsoft.NET.Test.Sdk | 18.11.1 | Executor de testes; compatível com MSTest 4.5.2 |
 | Moq | 4.21.0 | Dublês de teste de aplicação; ativo `net6.0` compatível com `net10.0` |
 | Testcontainers.MsSql | 4.16.0 | Possui ativo `net10.0`; SQL Server real nos testes de integração |
-| System.Security.Cryptography.Pkcs | 10.0.15 | Pinagem transitiva de segurança; o SqlClient do EF Core fixa 9.0.11, afetado por CVE-2026-84008 e CVE-2026-70162 |
+| System.Security.Cryptography.Pkcs | 10.0.15 | Pinagem transitiva de segurança; o SqlClient do EF Core fixa 9.0.11, afetado por CVE-2026-84008 e CVE-2026-70162. O assembly vem do shared framework do ASP.NET Core e não é copiado para o `publish` |
 | SQL Server | 2022 Developer | Imagem `mcr.microsoft.com/mssql/server:2022-latest`, com `MSSQL_PID=Developer` |
 
 ### Frontend
@@ -89,8 +89,25 @@ as variáveis de ambiente e a reversão estão em
 - **Zone.js:** não será instalado; a SPA é zoneless, conforme DT-01.
 - **Pkcs transitivo:** o `Microsoft.Data.SqlClient` 6.1.6, usado pelo EF Core 10,
   fixa `System.Security.Cryptography.Pkcs` 9.0.11, que possui vulnerabilidades
-  conhecidas. A aplicação fixa a versão corrigida **10.0.15** por pinagem
-  transitiva central e mantém o SqlClient 6.1.6.
+  conhecidas. A aplicação fixa **10.0.15** por pinagem transitiva central e
+  mantém o SqlClient 6.1.6.
+
+  Essa versão **não é publicada no pacote**: como a API usa o SDK
+  `Microsoft.NET.Sdk.Web`, o assembly `System.Security.Cryptography.Pkcs` é
+  fornecido pelo shared framework `Microsoft.AspNetCore.App` (10.0.15 neste
+  ambiente). O NuGet o trata como fornecido pelo framework, não o copia para
+  `app/backend/publish` e não o lista no `deps.json`. Em execução, o runtime
+  resolve o assembly a partir do shared framework do host — por isso a mitigação
+  depende de o host executar ASP.NET Core **10.0.15 ou superior** (a verificação
+  original desta matriz usou o runtime 10.0.12). Para conferir:
+
+  ```bash
+  # esperado: nada no pacote, porque o framework fornece o assembly
+  ls app/backend/publish | grep -i pkcs || echo "fora do pacote"
+
+  # o runtime resolve a cópia corrigida do shared framework
+  ls "$DOTNET_ROOT/shared/Microsoft.AspNetCore.App/10.0.15/System.Security.Cryptography.Pkcs.dll"
+  ```
 - **Versões flutuantes:** `global.json`, `Directory.Packages.props`,
   `package.json`/`package-lock.json` e os lockfiles .NET fixarão as versões
   efetivamente usadas. Atualizações exigirão uma mudança explícita.
