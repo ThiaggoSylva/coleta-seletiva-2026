@@ -93,6 +93,29 @@ jobs:
         run: >-
           dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
           --no-build --no-restore --configuration Release
+          --logger "trx;LogFileName=integracao.trx" --results-directory TestResults
+
+      - name: Publicar falha de integração como anotação (diagnóstico temporário)
+        if: failure()
+        working-directory: app/backend
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          arquivos = glob.glob('TestResults/**/*.trx', recursive=True)
+          if not arquivos:
+              print('::error title=TRX::nenhum arquivo trx encontrado')
+              raise SystemExit(0)
+          raiz = ET.parse(arquivos[0]).getroot()
+          ns = '{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}'
+          for resultado in raiz.iter(ns + 'UnitTestResult'):
+              if resultado.get('outcome') != 'Failed':
+                  continue
+              mensagem = resultado.find('.//' + ns + 'Message')
+              texto = (mensagem.text or '') if mensagem is not None else ''
+              texto = ' '.join(texto.split())[:2000]
+              print(f"::error title={resultado.get('testName')}::{texto}")
+              break
+          PY
 
   frontend:
     name: Frontend (build, formatação e testes)
@@ -208,6 +231,18 @@ jobs:
       - name: Executar fluxos E2E
         working-directory: app/e2e
         run: npm test
+
+      - name: Publicar falha de E2E como anotação (diagnóstico temporário)
+        if: failure()
+        working-directory: app/e2e
+        run: |
+          arquivo=$(find test-results -name 'error-context.md' 2>/dev/null | head -1)
+          if [ -n "$arquivo" ]; then
+            texto=$(head -c 2000 "$arquivo" | tr '\n' ' ')
+            echo "::error title=E2E::${arquivo} ${texto}"
+          else
+            echo "::error title=E2E::sem error-context.md em test-results"
+          fi
 
       - name: Remover infraestrutura
         if: always()
