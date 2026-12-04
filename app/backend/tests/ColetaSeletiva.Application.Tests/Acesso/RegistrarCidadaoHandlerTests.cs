@@ -1,6 +1,7 @@
 using ColetaSeletiva.Application.Acesso;
 using ColetaSeletiva.Application.Acesso.RegistroDeCidadao;
 using ColetaSeletiva.Application.Auditoria;
+using ColetaSeletiva.Application.Emails;
 using ColetaSeletiva.Application.Erros;
 using ColetaSeletiva.Application.Persistencia;
 using ColetaSeletiva.Domain.Identidade;
@@ -146,6 +147,10 @@ public sealed class RegistrarCidadaoHandlerTests
                 .Callback<EventoDeAuditoria, CancellationToken>((evento, _) =>
                     EventoRegistrado = evento)
                 .Returns(Task.CompletedTask);
+
+            ConfirmacaoDeEmail
+                .Setup(item => item.SolicitarAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Result.Ok());
         }
 
         public Mock<ICadastroDeContas> Contas { get; } = new();
@@ -155,6 +160,8 @@ public sealed class RegistrarCidadaoHandlerTests
         public Mock<IUnidadeDeTrabalho> UnidadeDeTrabalho { get; } = new();
 
         public Mock<ITransacao> Transacao { get; } = new();
+
+        public Mock<IConfirmacaoDeEmail> ConfirmacaoDeEmail { get; } = new();
 
         public ContaNova? ContaCriada { get; private set; }
 
@@ -169,7 +176,8 @@ public sealed class RegistrarCidadaoHandlerTests
                 Contas.Object,
                 Auditoria.Object,
                 UnidadeDeTrabalho.Object,
-                new RelogioFixo());
+                new RelogioFixo(),
+                ConfirmacaoDeEmail.Object);
         }
     }
 }

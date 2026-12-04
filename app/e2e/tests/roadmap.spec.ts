@@ -16,13 +16,6 @@ interface ExpectativaDeModulo {
 }
 
 const MODULOS: Record<string, ExpectativaDeModulo> = {
-  preferenciasEmail: {
-    rota: '/em-breve/preferencias-email',
-    titulo: 'Preferências de e-mail',
-    descricao:
-      'Escolha das notificações por e-mail que o cidadão deseja receber sobre suas solicitações de retirada.',
-    fase: 'F7',
-  },
   extratoPontos: {
     rota: '/em-breve/extrato-pontos',
     titulo: 'Extrato de pontos',
@@ -89,7 +82,12 @@ test('cidadão abre preferências de e-mail e extrato de pontos', async ({ page 
   await entrar(page, cidadao.email);
   await expect(page).toHaveURL(/\/cidadao\/perfil$/);
 
-  await verificarPaginaEmBreve(page, MODULOS.preferenciasEmail);
+  await page.getByRole('link', { name: 'Preferências de e-mail' }).click();
+  await expect(page).toHaveURL(/\/cidadao\/preferencias-email$/);
+  await expect(page.getByRole('heading', { name: 'Preferências de e-mail' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Solicitação agendada' })).toBeVisible();
+
+  await page.goto(MODULOS.extratoPontos.rota);
   await verificarPaginaEmBreve(page, MODULOS.extratoPontos);
 });
 
@@ -103,7 +101,7 @@ test('administrador abre rotas do coletor', async ({ page }) => {
 });
 
 test('módulos protegidos redirecionam visitante para o login com retorno', async ({ page }) => {
-  for (const modulo of [MODULOS.preferenciasEmail, MODULOS.extratoPontos, MODULOS.rotasColetor]) {
+  for (const modulo of [MODULOS.extratoPontos, MODULOS.rotasColetor]) {
     await page.goto(modulo.rota);
     await expect(page).toHaveURL(
       new RegExp(`\\/acesso\\/login\\?returnUrl=${modulo.rota.replaceAll('/', '%2F')}$`),
@@ -121,7 +119,7 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
       )) as string[];
 
   await page.goto('/');
-  expect(await links()).not.toContain(MODULOS.preferenciasEmail.rota);
+  expect(await links()).not.toContain('/cidadao/preferencias-email');
   await expect(
     page.getByRole('link', { name: 'Transparência e impacto (em breve)' }),
   ).toBeVisible();
@@ -130,7 +128,7 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   await cadastrarCidadao(page, cidadao);
   await entrar(page, cidadao.email);
   const linksCidadao = await links();
-  expect(linksCidadao).toContain(MODULOS.preferenciasEmail.rota);
+  expect(linksCidadao).toContain('/cidadao/preferencias-email');
   expect(linksCidadao).toContain(MODULOS.extratoPontos.rota);
   expect(linksCidadao).not.toContain(MODULOS.rotasColetor.rota);
 
@@ -141,6 +139,6 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   await entrar(page, organizacao.usuario);
   const linksAdmin = await links();
   expect(linksAdmin).toContain(MODULOS.rotasColetor.rota);
-  expect(linksAdmin).not.toContain(MODULOS.preferenciasEmail.rota);
+  expect(linksAdmin).not.toContain('/cidadao/preferencias-email');
   expect(linksAdmin).not.toContain(MODULOS.extratoPontos.rota);
 });

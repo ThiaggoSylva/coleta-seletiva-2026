@@ -24,6 +24,11 @@ export const ACESSO_ROUTES: Routes = [
       import('./registro-cidadao/registro-cidadao.page').then((m) => m.RegistroCidadaoPage),
   },
   {
+    path: 'confirmar-email',
+    loadComponent: () =>
+      import('./confirmar-email/confirmar-email.page').then((m) => m.ConfirmarEmailPage),
+  },
+  {
     path: 'trocar-senha',
     canActivate: [autenticadoGuard],
     loadComponent: () => import('./trocar-senha/trocar-senha.page').then((m) => m.TrocarSenhaPage),

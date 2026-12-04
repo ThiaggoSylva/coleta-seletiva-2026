@@ -159,6 +159,7 @@ public sealed class RegistroDeOrganizacaoTests
         servicos.AddLogging();
         servicos.AddApplication();
         servicos.AddInfrastructure(_connectionString);
+        servicos.AdicionarEmailsParaTestes();
         servicos.RemoveAll<IRegistroDeAuditoria>();
         servicos.AddScoped<IRegistroDeAuditoria, AuditoriaQueFalha>();
 
@@ -244,6 +245,7 @@ public sealed class RegistroDeOrganizacaoTests
         servicos.AddLogging();
         servicos.AddApplication();
         servicos.AddInfrastructure(_connectionString);
+        servicos.AdicionarEmailsParaTestes();
         _provedor = servicos.BuildServiceProvider();
 
         await using var escopo = _provedor.CreateAsyncScope();

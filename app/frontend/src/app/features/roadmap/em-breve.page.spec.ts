@@ -20,14 +20,14 @@ async function criarPagina(moduloId: string): Promise<ComponentFixture<EmBrevePa
 
 describe('EmBrevePage', () => {
   it('exibe título, descrição, fase, aviso e retorno a partir dos dados da rota', async () => {
-    const fixture = await criarPagina('preferencias-email');
+    const fixture = await criarPagina('extrato-pontos');
     const elemento = fixture.nativeElement as HTMLElement;
 
-    expect(elemento.querySelector('h1')?.textContent).toContain('Preferências de e-mail');
+    expect(elemento.querySelector('h1')?.textContent).toContain('Extrato de pontos');
     expect(elemento.textContent).toContain(
-      'Escolha das notificações por e-mail que o cidadão deseja receber sobre suas solicitações de retirada.',
+      'Consulta do histórico de pontos de reconhecimento obtidos e utilizados pelo cidadão.',
     );
-    expect(elemento.textContent).toContain('F7');
+    expect(elemento.textContent).toContain('F8');
     expect(elemento.textContent).toContain('Em breve');
     expect(elemento.textContent).toContain('ainda não está disponível');
     expect(elemento.querySelector('a')?.getAttribute('href')).toBe('/pontos');

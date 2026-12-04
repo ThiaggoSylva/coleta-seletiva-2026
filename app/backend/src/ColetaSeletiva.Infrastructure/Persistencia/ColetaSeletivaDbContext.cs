@@ -1,4 +1,5 @@
 using ColetaSeletiva.Application.Seguranca;
+using ColetaSeletiva.Domain.Emails;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Retiradas;
 using ColetaSeletiva.Infrastructure.Identidade;
@@ -62,6 +63,12 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
     public DbSet<RegistroDeVolume> RegistrosDeVolume => Set<RegistroDeVolume>();
 
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
+
+    public DbSet<MensagemEmail> MensagensEmail => Set<MensagemEmail>();
+
+    public DbSet<PreferenciaDeEmail> PreferenciasDeEmail => Set<PreferenciaDeEmail>();
+
+    public DbSet<ConfirmacaoDeEmail> ConfirmacoesDeEmail => Set<ConfirmacaoDeEmail>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

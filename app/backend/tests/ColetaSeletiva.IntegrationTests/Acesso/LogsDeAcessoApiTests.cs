@@ -33,6 +33,7 @@ public sealed class LogsDeAcessoApiTests
         var servicos = new ServiceCollection();
         servicos.AddLogging();
         servicos.AddInfrastructure(_connectionString);
+        servicos.AdicionarEmailsParaTestes();
         await using (var provedor = servicos.BuildServiceProvider())
         {
             await using var escopo = provedor.CreateAsyncScope();
@@ -78,6 +79,7 @@ public sealed class LogsDeAcessoApiTests
         var servicos = new ServiceCollection();
         servicos.AddLogging();
         servicos.AddInfrastructure(_connectionString);
+        servicos.AdicionarEmailsParaTestes();
         await using var provedor = servicos.BuildServiceProvider();
         await using var escopo = provedor.CreateAsyncScope();
         var contexto = escopo.ServiceProvider.GetRequiredService<ColetaSeletivaDbContext>();

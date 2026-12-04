@@ -933,6 +933,7 @@ public sealed class EquipeApiTests
         var servicos = new ServiceCollection();
         servicos.AddLogging();
         servicos.AddInfrastructure(connectionString);
+        servicos.AdicionarEmailsParaTestes();
         _provedor = servicos.BuildServiceProvider();
 
         await using (var escopo = _provedor.CreateAsyncScope())

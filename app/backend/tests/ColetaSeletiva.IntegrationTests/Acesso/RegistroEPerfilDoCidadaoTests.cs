@@ -286,6 +286,7 @@ public sealed class RegistroEPerfilDoCidadaoTests
         servicos.AddLogging();
         servicos.AddApplication();
         servicos.AddInfrastructure(_connectionString);
+        servicos.AdicionarEmailsParaTestes();
         _provedor = servicos.BuildServiceProvider();
 
         await using var escopo = _provedor.CreateAsyncScope();

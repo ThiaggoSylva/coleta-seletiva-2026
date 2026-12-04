@@ -1,6 +1,6 @@
 # TDD — Plataforma Web de Coleta Seletiva e Pontos de Descarte
 
-- **Status:** v1 validada para SDD em 2026-11-10; **v1.1 e v2 validadas para SDD em 2026-11-14**, com aprovação explícita do documento completo. **Revisão de 2026-11-16:** acrescenta DT-35 (pontos de fontes públicas), validada pela ferramenta `question`. **Revisão de 2026-11-19:** acrescenta a seção 12 (placeholders de roadmap, DT-36 a DT-42), validada pela mesma ferramenta.
+- **Status:** v1 validada para SDD em 2026-11-10; **v1.1 e v2 validadas para SDD em 2026-11-14**, com aprovação explícita do documento completo. **Revisão de 2026-11-16:** acrescenta DT-35 (pontos de fontes públicas), validada pela ferramenta `question`. **Revisão de 2026-11-19:** acrescenta a seção 12 (placeholders de roadmap, DT-36 a DT-42), validada pela mesma ferramenta. **Execução de 2026-12-04:** F7 implementada conforme DT-24, com MailKit 5.0.0 (a 4.14.1 foi rejeitada por vulnerabilidade conhecida em MailKit/MimeKit) e remoção do placeholder `preferencias-email`.
 - **Data:** 2026-11-10 (v1, rascunho original de 2026-11-09); revisão de 2026-11-14 (v1.1 e v2).
 - **Escopo:** desenho da v1, v1.1 e v2 do produto, sem implementação, instalações, provisionamento, commits ou PR.
 - **Fonte de produto:** [docs/prd.md](prd.md) (v1, validado para TDD em 2026-11-10) e [docs/prd-desafios.md](prd-desafios.md) (v1.1 e v2, validado para TDD em 2026-11-14). Na v1: RF-01–RF-22, RNF-01–RNF-08, RN-01–RN-12, J-01–J-06 e CA-01–CA-12. Nos desafios: RF-01–RF-22, RNF-01–RNF-08, RN-01–RN-10, J-01–J-07 e CA-01–CA-12. Como os IDs locais se repetem entre os dois PRDs, este documento qualifica a origem (`docs/prd-desafios.md:RF-01`, por exemplo).
@@ -911,7 +911,6 @@ Caminhos relativos a `/api/v1`. A API continua versionada e o OpenAPI gerado por
 
 | Módulo (`id`) | Fase | Rota da SPA | Operação de detalhe | Acesso |
 | --- | --- | --- | --- | --- |
-| `preferencias-email` | F7 | `/em-breve/preferencias-email` | `GET /api/v1/em-breve/preferencias-email` | Cidadão |
 | `extrato-pontos` | F8 | `/em-breve/extrato-pontos` | `GET /api/v1/em-breve/extrato-pontos` | Cidadão |
 | `rotas-coletor` | F9 | `/em-breve/rotas-coletor` | `GET /api/v1/em-breve/rotas-coletor` | Administrador e Operador |
 | `transparencia-impacto` | F10 | `/em-breve/transparencia-impacto` | `GET /api/v1/em-breve/transparencia-impacto` | Público |

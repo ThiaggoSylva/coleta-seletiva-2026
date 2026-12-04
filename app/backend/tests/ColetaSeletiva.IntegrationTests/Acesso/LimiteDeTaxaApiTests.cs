@@ -112,6 +112,7 @@ public sealed class LimiteDeTaxaApiTests
         var servicos = new ServiceCollection();
         servicos.AddLogging();
         servicos.AddInfrastructure(_connectionString);
+        servicos.AdicionarEmailsParaTestes();
 
         return servicos.BuildServiceProvider();
     }

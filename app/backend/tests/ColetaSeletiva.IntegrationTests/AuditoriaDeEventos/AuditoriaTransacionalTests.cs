@@ -138,6 +138,7 @@ public sealed class AuditoriaTransacionalTests
         var servicos = new ServiceCollection();
         servicos.AddLogging();
         servicos.AddInfrastructure(connectionString);
+        servicos.AdicionarEmailsParaTestes();
         _provedor = servicos.BuildServiceProvider();
 
         await using var escopo = _provedor.CreateAsyncScope();

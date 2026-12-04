@@ -24,6 +24,11 @@ export const routes: Routes = [
       import('./features/organizacao/organizacao.routes').then((m) => m.ORGANIZACAO_ROUTES),
   },
   {
+    path: 'emails/descadastrar',
+    loadComponent: () =>
+      import('./features/emails/descadastrar.page').then((m) => m.DescadastrarEmailPage),
+  },
+  {
     path: 'em-breve',
     loadChildren: () => import('./features/roadmap/roadmap.routes').then((m) => m.ROADMAP_ROUTES),
   },

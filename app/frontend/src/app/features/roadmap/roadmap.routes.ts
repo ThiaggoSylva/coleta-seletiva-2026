@@ -10,12 +10,6 @@ const GUARDAS_DA_EQUIPE = [
 
 export const ROADMAP_ROUTES: Routes = [
   {
-    path: 'preferencias-email',
-    canActivate: GUARDAS_DO_CIDADAO,
-    data: { modulo: 'preferencias-email' },
-    loadComponent: () => import('./em-breve.page').then((m) => m.EmBrevePage),
-  },
-  {
     path: 'extrato-pontos',
     canActivate: GUARDAS_DO_CIDADAO,
     data: { modulo: 'extrato-pontos' },
