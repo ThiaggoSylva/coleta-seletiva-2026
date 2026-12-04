@@ -39,9 +39,7 @@ const MODULOS: Record<string, ExpectativaDeModulo> = {
   },
 };
 
-async function verificarPaginaEmBreve(page: Page, modulo: ExpectativaDeModulo): Promise<void> {
-  await page.goto(modulo.rota);
-
+async function verificarConteudoEmBreve(page: Page, modulo: ExpectativaDeModulo): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`${modulo.rota.replaceAll('/', '\\/')}$`));
   await expect(page.getByRole('heading', { name: modulo.titulo, exact: true })).toBeVisible();
   await expect(page.getByText(modulo.descricao)).toBeVisible();
@@ -63,6 +61,11 @@ async function verificarPaginaEmBreve(page: Page, modulo: ExpectativaDeModulo): 
   await page.getByRole('link', { name: 'Voltar para pontos de coleta' }).click();
   await expect(page).toHaveURL(/\/pontos$/);
   await expect(page.getByRole('heading', { name: 'Onde entregar seus resíduos' })).toBeVisible();
+}
+
+async function verificarPaginaEmBreve(page: Page, modulo: ExpectativaDeModulo): Promise<void> {
+  await page.goto(modulo.rota);
+  await verificarConteudoEmBreve(page, modulo);
 }
 
 test('visitante abre transparência e impacto pelo rodapé, sem formulário ou rolagem horizontal', async ({
@@ -87,8 +90,12 @@ test('cidadão abre preferências de e-mail e extrato de pontos', async ({ page 
   await expect(page.getByRole('heading', { name: 'Preferências de e-mail' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Solicitação agendada' })).toBeVisible();
 
-  await page.goto(MODULOS.extratoPontos.rota);
-  await verificarPaginaEmBreve(page, MODULOS.extratoPontos);
+  // A navegação usa o link do cabeçalho, sem recarregar o documento: o foco
+  // deste caso é o acesso do cidadão aos módulos. A restauração de sessão em
+  // recarga completa é verificada em acesso.spec.ts, onde a falha de refresh
+  // fica atribuída ao fluxo certo em vez de derrubar a navegação.
+  await page.getByRole('link', { name: 'Extrato de pontos' }).click();
+  await verificarConteudoEmBreve(page, MODULOS.extratoPontos);
 });
 
 test('administrador abre rotas do coletor', async ({ page }) => {
