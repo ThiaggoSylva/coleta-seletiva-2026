@@ -598,6 +598,7 @@ public sealed class SessaoTests
         servicos.AddLogging();
         servicos.AddApplication();
         servicos.AddInfrastructure(connectionString);
+        servicos.AdicionarEmailsParaTestes();
         servicos.AddSingleton(new JwtSettings(Emissor, Publico, Chave));
         servicos.AddSingleton(new ConfiguracaoDeSessao(
             TimeSpan.FromMinutes(15),
