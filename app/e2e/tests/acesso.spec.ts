@@ -74,6 +74,11 @@ test('registra cidadão, rejeita e-mail duplicado e autentica por e-mail', async
   await expect(page).toHaveURL(/\/cidadao\/perfil$/);
   await expect(page.getByRole('heading', { name: 'Meu perfil' })).toBeVisible();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(cidadao.nome);
+
+  // Recarga completa: a sessão do cidadão precisa ser restaurada pelo refresh.
+  await page.reload();
+  await expect(page).toHaveURL(/\/cidadao\/perfil$/);
+  await expect(page.getByRole('heading', { name: 'Meu perfil' })).toBeVisible();
 });
 
 test('não autentica com senha incorreta e nega rota protegida sem sessão', async ({ page }) => {
