@@ -37,7 +37,7 @@ as variáveis de ambiente e a reversão estão em
 | .NET SDK | 10.0.401 | Runtime instalado: 10.0.12; `global.json` fixará a faixa 10.0.4xx |
 | Node.js | 24.21.0 | Angular CLI 22.2.6 exige `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
 | npm | 12.2.1 | Angular CLI 22.2.6 exige `^6.11.0 \|\| ^7.5.6 \|\| >=8.0.0` |
-| Docker | 29.7.2 | Necessário para SQL Server e Testcontainers |
+| Docker | 29.7.2 | Necessário para SQL Server, MailHog e Testcontainers |
 | Docker Compose | v5.4.0 | Usado apenas para o SQL Server local |
 
 ## Matriz de versões
@@ -61,6 +61,7 @@ as variáveis de ambiente e a reversão estão em
 | Microsoft.NET.Test.Sdk | 18.11.1 | Executor de testes; compatível com MSTest 4.5.2 |
 | Moq | 4.21.0 | Dublês de teste de aplicação; ativo `net6.0` compatível com `net10.0` |
 | Testcontainers.MsSql | 4.16.0 | Possui ativo `net10.0`; SQL Server real nos testes de integração |
+| MailKit | 5.0.0 | Envio SMTP do F7; a 4.14.1 foi rejeitada por vulnerabilidade conhecida em MailKit/MimeKit |
 | System.Security.Cryptography.Pkcs | 10.0.15 | Pinagem transitiva de segurança; o SqlClient do EF Core fixa 9.0.11, afetado por CVE-2026-84008 e CVE-2026-70162. O assembly vem do shared framework do ASP.NET Core e não é copiado para o `publish` |
 | SQL Server | 2022 Developer | Imagem `mcr.microsoft.com/mssql/server:2022-latest`, com `MSSQL_PID=Developer` |
 
@@ -209,6 +210,35 @@ a mesma origem. O cookie de refresh permanece `HttpOnly`, `Secure`, com
 `SameSite=Strict` e `Path=/api/v1/auth`, e a renovação ocorre sem expor o token
 ao JavaScript. O perfil `http` da API usa a origem permitida
 `http://localhost:4200` em `appsettings.Development.json`.
+
+### E-mail em desenvolvimento (F7)
+
+Os e-mails de confirmação e de evento ficam em uma outbox no banco e são enviados por um
+worker com retry; o SMTP de desenvolvimento é o MailHog:
+
+```bash
+cd app/infra
+docker compose up -d mailhog
+```
+
+- Interface do MailHog (mensagens recebidas): <http://localhost:8025>
+- SMTP local: `localhost:1025`, sem autenticação
+
+The API já usa esses valores por padrão (`Email:Smtp` em `appsettings.json`). Em outros
+ambientes, configure por variável de ambiente:
+
+| Variável | Uso |
+| --- | --- |
+| `Email__BaseUrl` | Origem usada nos links de confirmação e descadastro |
+| `Email__Remetente` / `Email__RemetenteNome` | Remetente das mensagens |
+| `Email__Smtp__Host`, `Email__Smtp__Port` | Servidor SMTP |
+| `Email__Smtp__Usuario`, `Email__Smtp__Senha` | Credenciais, quando exigidas |
+| `Email__Smtp__Seguranca` | `None`, `StartTls`, `StartTlsWhenAvailable`, `SslOnConnect` |
+| `Email__WorkerAtivo` | `false` desliga o worker (testes e diagnóstico) |
+
+O link de cancelamento é assinado com chave derivada de `Jwt:SigningKey`; não há segredo novo.
+Mensagens com falha ficam em `MensagemEmail.Estado = 'Erro'`, preservadas para nova tentativa ou
+inspeção. Nenhum e-mail contém endereço completo, CEP ou telefone do cidadão.
 
 ### Testes E2E
 

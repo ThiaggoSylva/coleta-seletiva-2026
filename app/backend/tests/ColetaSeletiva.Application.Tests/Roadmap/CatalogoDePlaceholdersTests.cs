@@ -7,7 +7,6 @@ public sealed class CatalogoDePlaceholdersTests
 {
     private static readonly (string Id, string Fase, string Rota)[] Esperados =
     [
-        ("preferencias-email", "F7", "/em-breve/preferencias-email"),
         ("extrato-pontos", "F8", "/em-breve/extrato-pontos"),
         ("rotas-coletor", "F9", "/em-breve/rotas-coletor"),
         ("transparencia-impacto", "F10", "/em-breve/transparencia-impacto"),
@@ -16,7 +15,7 @@ public sealed class CatalogoDePlaceholdersTests
     private readonly ICatalogoDePlaceholders _catalogo = new CatalogoDePlaceholders();
 
     [TestMethod]
-    public void Catalogo_contem_exatamente_os_quatro_modulos_com_fases_e_rotas_estaveis()
+    public void Catalogo_contem_exatamente_os_tres_modulos_com_fases_e_rotas_estaveis()
     {
         var modulos = _catalogo.Listar();
 

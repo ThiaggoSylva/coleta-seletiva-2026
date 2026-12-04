@@ -2,6 +2,7 @@ using ColetaSeletiva.Application.Erros;
 using ColetaSeletiva.Application.Retiradas;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Retiradas;
+using ColetaSeletiva.Infrastructure.Emails;
 using ColetaSeletiva.Infrastructure.Identidade;
 using ColetaSeletiva.Infrastructure.Persistencia;
 using FluentResults;
@@ -45,11 +46,16 @@ internal sealed class RetiradasService : IRetiradas
 
     private readonly ColetaSeletivaDbContext _dbContext;
     private readonly TimeProvider _relogio;
+    private readonly EmailsDeEventoService _emailsDeEvento;
 
-    public RetiradasService(ColetaSeletivaDbContext dbContext, TimeProvider relogio)
+    public RetiradasService(
+        ColetaSeletivaDbContext dbContext,
+        TimeProvider relogio,
+        EmailsDeEventoService emailsDeEvento)
     {
         _dbContext = dbContext;
         _relogio = relogio;
+        _emailsDeEvento = emailsDeEvento;
     }
 
     public async Task<IReadOnlyList<OrganizacaoParaRetiradaResposta>>
@@ -1301,7 +1307,7 @@ internal sealed class RetiradasService : IRetiradas
             volumesDaSolicitacao));
     }
 
-    private Task NotificarCidadaoAsync(
+    private async Task NotificarCidadaoAsync(
         SolicitacaoDeRetirada solicitacao,
         TipoDeNotificacao tipo,
         string titulo,
@@ -1321,7 +1327,15 @@ internal sealed class RetiradasService : IRetiradas
                 mensagem,
                 agora));
 
-        return Task.CompletedTask;
+        // O e-mail entra na outbox na mesma transação do evento, sem envio
+        // síncrono: falha de SMTP nunca altera a solicitação (RF-02; DT-24).
+        await _emailsDeEvento.AdicionarAsync(
+            solicitacao,
+            tipo,
+            titulo,
+            mensagem,
+            agora,
+            cancellationToken);
     }
 
     private async Task AdicionarNotificacoesDaEquipeAsync(

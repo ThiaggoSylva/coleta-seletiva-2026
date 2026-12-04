@@ -5,6 +5,7 @@ using ColetaSeletiva.Application.Acesso.RegistroDeOrganizacao;
 using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.Catalogo;
 using ColetaSeletiva.Application.ConsultaPublica;
+using ColetaSeletiva.Application.Emails;
 using ColetaSeletiva.Application.PerfilDaOrganizacao;
 using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Roadmap;
@@ -80,6 +81,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MarcarTodasNotificacoesLidasHandler>();
         services.AddSingleton<ICatalogoDePlaceholders, CatalogoDePlaceholders>();
         services.AddScoped<ConsultarPlaceholdersHandler>();
+        services.AddScoped<SolicitarConfirmacaoDeEmailHandler>();
+        services.AddScoped<ConfirmarEmailHandler>();
+        services.AddScoped<ObterPreferenciasDeEmailHandler>();
+        services.AddScoped<AtualizarPreferenciasDeEmailHandler>();
+        services.AddScoped<DescadastrarEmailHandler>();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
 
         return services;

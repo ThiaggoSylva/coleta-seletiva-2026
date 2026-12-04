@@ -1,4 +1,5 @@
 using ColetaSeletiva.Application.Auditoria;
+using ColetaSeletiva.Application.Emails;
 using ColetaSeletiva.Application.Erros;
 using ColetaSeletiva.Application.Persistencia;
 using ColetaSeletiva.Domain.Identidade;
@@ -14,19 +15,22 @@ public sealed class RegistrarCidadaoHandler
     private readonly IRegistroDeAuditoria _auditoria;
     private readonly IUnidadeDeTrabalho _unidadeDeTrabalho;
     private readonly TimeProvider _relogio;
+    private readonly IConfirmacaoDeEmail _confirmacaoDeEmail;
 
     public RegistrarCidadaoHandler(
         IValidator<RegistroDeCidadaoEntrada> validador,
         ICadastroDeContas contas,
         IRegistroDeAuditoria auditoria,
         IUnidadeDeTrabalho unidadeDeTrabalho,
-        TimeProvider relogio)
+        TimeProvider relogio,
+        IConfirmacaoDeEmail confirmacaoDeEmail)
     {
         _validador = validador;
         _contas = contas;
         _auditoria = auditoria;
         _unidadeDeTrabalho = unidadeDeTrabalho;
         _relogio = relogio;
+        _confirmacaoDeEmail = confirmacaoDeEmail;
     }
 
     public async Task<Result<RegistroDeCidadaoResposta>> ExecutarAsync(
@@ -83,6 +87,10 @@ public sealed class RegistrarCidadaoHandler
                 cancellationToken);
 
             await transacao.CommitAsync(cancellationToken);
+
+            // O envio é assíncrono (outbox): falha de SMTP não impede o cadastro
+            // e o cidadão pode reenviar a confirmação depois (RF-01, RF-02).
+            await _confirmacaoDeEmail.SolicitarAsync(criacao.Value, cancellationToken);
 
             return Result.Ok(new RegistroDeCidadaoResposta(criacao.Value));
         }

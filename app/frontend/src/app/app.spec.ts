@@ -114,7 +114,7 @@ describe('App', () => {
     await fixture.whenStable();
     const links = linksDaPagina(fixture);
 
-    expect(links).toContain('/em-breve/preferencias-email');
+    expect(links).toContain('/cidadao/preferencias-email');
     expect(links).toContain('/em-breve/extrato-pontos');
     expect(links).not.toContain('/em-breve/rotas-coletor');
   });

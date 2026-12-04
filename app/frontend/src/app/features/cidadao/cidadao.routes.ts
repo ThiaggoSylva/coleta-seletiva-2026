@@ -13,6 +13,12 @@ export const CIDADAO_ROUTES: Routes = [
     loadComponent: () => import('./perfil/perfil.page').then((m) => m.PerfilPage),
   },
   {
+    path: 'preferencias-email',
+    canActivate: [autenticadoGuard, primeiroAcessoGuard, papelGuard('Cidadao')],
+    loadComponent: () =>
+      import('./emails/preferencias-email.page').then((m) => m.PreferenciasEmailPage),
+  },
+  {
     path: 'retiradas',
     pathMatch: 'full',
     canActivate: [autenticadoGuard, primeiroAcessoGuard, papelGuard('Cidadao')],

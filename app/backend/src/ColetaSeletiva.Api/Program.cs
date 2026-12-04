@@ -7,6 +7,7 @@ using ColetaSeletiva.Application;
 using ColetaSeletiva.Application.ConsultaPublica;
 using ColetaSeletiva.Domain.Identidade;
 using ColetaSeletiva.Infrastructure;
+using ColetaSeletiva.Infrastructure.Emails;
 using ColetaSeletiva.Infrastructure.Identidade;
 using ColetaSeletiva.Infrastructure.Persistencia;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -41,6 +42,7 @@ var opcoesDaFontePublica = StartupConfiguration.CriarOpcoesDaFontePublica(builde
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString, opcoesDaFontePublica);
+builder.Services.AddEmails(builder.Configuration, jwtSettings.SigningKey);
 builder.Services.AddExceptionHandler<TratadorGlobalDeExcecoes>();
 builder.Services.AddProblemDetails();
 builder.Services.AdicionarLimitadorDeTaxa(limitesDeTaxa);

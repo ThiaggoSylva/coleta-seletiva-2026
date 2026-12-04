@@ -14,15 +14,6 @@ export interface ModuloEmBreve {
 
 export const CATALOGO_DE_PLACEHOLDERS: readonly ModuloEmBreve[] = [
   {
-    id: 'preferencias-email',
-    titulo: 'Preferências de e-mail',
-    descricao:
-      'Escolha das notificações por e-mail que o cidadão deseja receber sobre suas solicitações de retirada.',
-    fase: 'F7',
-    rota: '/em-breve/preferencias-email',
-    situacao: 'em_breve',
-  },
-  {
     id: 'extrato-pontos',
     titulo: 'Extrato de pontos',
     descricao:

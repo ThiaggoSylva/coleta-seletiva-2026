@@ -30,13 +30,6 @@ public sealed class CatalogoDePlaceholders : ICatalogoDePlaceholders
     private static readonly IReadOnlyList<ModuloEmBreve> Modulos =
     [
         new(
-            "preferencias-email",
-            "Preferências de e-mail",
-            "Escolha das notificações por e-mail que o cidadão deseja receber sobre suas solicitações de retirada.",
-            "F7",
-            "/em-breve/preferencias-email",
-            SituacaoEmBreve),
-        new(
             "extrato-pontos",
             "Extrato de pontos",
             "Consulta do histórico de pontos de reconhecimento obtidos e utilizados pelo cidadão.",
