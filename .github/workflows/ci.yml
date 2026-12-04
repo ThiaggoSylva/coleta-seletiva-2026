@@ -209,6 +209,18 @@ jobs:
         working-directory: app/e2e
         run: npm test
 
+      # A falha do Playwright só traz a asserção; o dump de acessibilidade
+      # mostra o estado real da página e evita depender dos artefatos.
+      - name: Mostrar contexto das falhas E2E
+        if: failure()
+        working-directory: app/e2e
+        run: |
+          while IFS= read -r -d '' arquivo; do
+            echo "::group::$arquivo"
+            cat "$arquivo"
+            echo "::endgroup::"
+          done < <(find test-results -name 'error-context.md' -print0 2>/dev/null)
+
       - name: Remover infraestrutura
         if: always()
         run: docker compose --project-directory app/infra down -v

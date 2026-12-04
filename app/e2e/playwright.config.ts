@@ -50,6 +50,10 @@ export default defineConfig({
       url: `${API_URL}/health`,
       reuseExistingServer: false,
       timeout: 180_000,
+      // A saída da API aparece no log do job; sem isso só o resumo do
+      // Playwright fica registrado e a causa raiz de uma falha se perde.
+      stdout: 'pipe',
+      stderr: 'pipe',
       env: {
         ...ambiente,
         ASPNETCORE_ENVIRONMENT: 'Development',
@@ -66,6 +70,10 @@ export default defineConfig({
       url: BASE_URL,
       reuseExistingServer: false,
       timeout: 180_000,
+      // Requisições negadas pelo dev server e recarregamentos de rota
+      // precisam ficar visíveis quando um fluxo E2E falha.
+      stdout: 'pipe',
+      stderr: 'pipe',
       env: {
         ...ambiente,
         NG_CLI_ANALYTICS: 'false',
