@@ -47,11 +47,16 @@ internal sealed class PontoColetaConfiguration : IEntityTypeConfiguration<PontoD
         builder
             .Property(ponto => ponto.Observacoes)
             .HasMaxLength(PontoDeColeta.ObservacoesMaxLength);
-        builder
-            .Property(ponto => ponto.Status)
+                builder.Property(ponto => ponto.Status)
             .HasConversion<string>()
             .HasMaxLength(30)
             .IsRequired();
+        builder
+            .Property(ponto => ponto.OrigemTipo)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsRequired();
+        builder.Property(ponto => ponto.LoteImportacaoId);
         builder.Property(ponto => ponto.ExcluidoEmUtc);
         builder.Property(ponto => ponto.CriadoEmUtc).IsRequired();
         builder.Property(ponto => ponto.AtualizadoEmUtc).IsRequired();
