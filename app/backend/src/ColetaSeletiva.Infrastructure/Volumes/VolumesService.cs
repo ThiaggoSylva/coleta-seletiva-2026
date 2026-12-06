@@ -263,9 +263,8 @@ internal sealed class VolumesService : IVolumes
                 new ErroDeAcessoNegado("Operador não encontrado na organização."));
         }
 
-        await using var transacao = await _dbContext.Database.BeginTransactionAsync(
-            cancellationToken);
-
+        // A transação é gerenciada pelo handler (ExecutarComAuditoriaAsync); aqui apenas
+        // adquirimos o lock de linha dentro da transação já ativa (evita transação aninhada).
         await _dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT 1 FROM [RegistroVolume] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {volumeId}",
             cancellationToken);
@@ -315,7 +314,6 @@ internal sealed class VolumesService : IVolumes
             cancellationToken);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
-        await transacao.CommitAsync(cancellationToken);
 
         return Result.Ok(await MapearAsync(ajuste, cancellationToken));
     }
@@ -444,7 +442,7 @@ internal sealed class VolumesService : IVolumes
             }
         }
 
-        return Mapear(volume, tipo, pontoNome, totalOriginal);
+        return Mapear(volume, cancellationToken);
     }
 
     private static VolumeResposta Mapear(
