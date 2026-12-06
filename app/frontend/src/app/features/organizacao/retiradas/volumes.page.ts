@@ -4,6 +4,7 @@ import { mensagemDeErro } from '../../../core/erros/erro-api';
 import { formatarData, formatarDataHora } from '../../../core/retiradas/retiradas.models';
 import { CatalogoService, TipoResiduo } from '../../../core/servicos/catalogo.service';
 import { OpcaoDePonto, PontosService } from '../pontos/pontos.service';
+import { OperacaoService } from './operacao.service';
 import { OrigemDoVolume, PaginaDeVolumes, VolumeResposta, VolumesService } from './volumes.service';
 
 const TAMANHO_DA_PAGINA = 20;
@@ -116,6 +117,41 @@ const ROTULOS_DE_ORIGEM: Record<string, string> = {
             </button>
           </div>
         </div>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="campo">
+            <span class="campo-rotulo">Código do cidadão (opcional)</span>
+            <input
+              placeholder="Ex.: ABC123XYZ"
+              maxlength="16"
+              class="mt-1 font-mono uppercase"
+              [value]="codigoDoRecebimento()"
+              (input)="alterarCodigoDoRecebimento($event)"
+            />
+          </label>
+
+          <div class="flex items-end">
+            <button
+              type="button"
+              class="botao-secundario w-full"
+              [disabled]="identificando()"
+              (click)="identificarCodigo()"
+            >
+              {{ identificando() ? 'Identificando…' : 'Identificar cidadão' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="mt-3 text-sm text-slate-600">
+          Com o código, o recebimento credita pontos ao cidadão identificado. Sem código, o volume é
+          registrado sem pontos.
+        </p>
+
+        @if (codigoIdentificado() !== null) {
+          <p class="mt-2 text-sm font-medium text-emerald-800" role="status">
+            Código {{ codigoIdentificado() }} identificado.
+          </p>
+        }
 
         @if (pontos().length === 0) {
           <p class="mt-3 text-sm text-slate-600">
@@ -347,6 +383,7 @@ const ROTULOS_DE_ORIGEM: Record<string, string> = {
 export class VolumesPage implements OnInit {
   private readonly servico = inject(VolumesService);
   private readonly pontosService = inject(PontosService);
+  private readonly operacao = inject(OperacaoService);
   private readonly catalogo = inject(CatalogoService);
 
   protected readonly origens = ORIGENS;
@@ -362,6 +399,9 @@ export class VolumesPage implements OnInit {
   protected readonly pontoDoRecebimento = signal('');
   protected readonly tipoDoRecebimento = signal('');
   protected readonly quantidadeDoRecebimento = signal(1);
+  protected readonly codigoDoRecebimento = signal('');
+  protected readonly codigoIdentificado = signal<string | null>(null);
+  protected readonly identificando = signal(false);
   protected readonly registrando = signal(false);
 
   protected readonly ajustandoId = signal<string | null>(null);
@@ -439,6 +479,37 @@ export class VolumesPage implements OnInit {
     this.quantidadeDoRecebimento.set(Number((evento.target as HTMLInputElement).value));
   }
 
+  protected alterarCodigoDoRecebimento(evento: Event): void {
+    this.codigoDoRecebimento.set((evento.target as HTMLInputElement).value);
+    this.codigoIdentificado.set(null);
+  }
+
+  protected identificarCodigo(): void {
+    this.erroDeAcao.set(null);
+    this.mensagem.set(null);
+
+    const codigo = this.codigoDoRecebimento().trim();
+    if (codigo.length === 0) {
+      this.erroDeAcao.set('Informe o código do cidadão para identificar.');
+      return;
+    }
+
+    this.identificando.set(true);
+
+    this.operacao.identificar(codigo).subscribe({
+      next: (identificado) => {
+        this.identificando.set(false);
+        this.codigoDoRecebimento.set(identificado.codigo);
+        this.codigoIdentificado.set(identificado.codigo);
+      },
+      error: (erro: unknown) => {
+        this.identificando.set(false);
+        this.codigoIdentificado.set(null);
+        this.erroDeAcao.set(mensagemDeErro(erro));
+      },
+    });
+  }
+
   protected alterarQuantidadeDoAjuste(evento: Event): void {
     this.quantidadeDoAjuste.set(Number((evento.target as HTMLInputElement).value));
   }
@@ -479,21 +550,36 @@ export class VolumesPage implements OnInit {
       return;
     }
 
+    const codigoCidadao = this.codigoDoRecebimento().trim();
+
     this.registrando.set(true);
 
-    this.servico.registrarRecebimento({ pontoId, tipoResiduoId, quantidade }).subscribe({
-      next: () => {
-        this.registrando.set(false);
-        this.tipoDoRecebimento.set('');
-        this.quantidadeDoRecebimento.set(1);
-        this.mensagem.set('Recebimento registrado.');
-        this.carregar(1);
-      },
-      error: (erro: unknown) => {
-        this.registrando.set(false);
-        this.erroDeAcao.set(mensagemDeErro(erro));
-      },
-    });
+    this.servico
+      .registrarRecebimento({
+        pontoId,
+        tipoResiduoId,
+        quantidade,
+        ...(codigoCidadao.length > 0 ? { codigoCidadao } : {}),
+      })
+      .subscribe({
+        next: () => {
+          this.registrando.set(false);
+          this.tipoDoRecebimento.set('');
+          this.quantidadeDoRecebimento.set(1);
+          this.codigoDoRecebimento.set('');
+          this.codigoIdentificado.set(null);
+          this.mensagem.set(
+            codigoCidadao.length > 0
+              ? 'Recebimento registrado e pontos creditados ao cidadão.'
+              : 'Recebimento registrado.',
+          );
+          this.carregar(1);
+        },
+        error: (erro: unknown) => {
+          this.registrando.set(false);
+          this.erroDeAcao.set(mensagemDeErro(erro));
+        },
+      });
   }
 
   protected iniciarAjuste(volume: VolumeResposta): void {

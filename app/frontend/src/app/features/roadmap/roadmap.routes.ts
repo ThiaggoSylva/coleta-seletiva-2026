@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { autenticadoGuard, papelGuard, primeiroAcessoGuard } from '../../core/auth/auth.guards';
 
-const GUARDAS_DO_CIDADAO = [autenticadoGuard, primeiroAcessoGuard, papelGuard('Cidadao')];
 const GUARDAS_DA_EQUIPE = [
   autenticadoGuard,
   primeiroAcessoGuard,
@@ -9,12 +8,6 @@ const GUARDAS_DA_EQUIPE = [
 ];
 
 export const ROADMAP_ROUTES: Routes = [
-  {
-    path: 'extrato-pontos',
-    canActivate: GUARDAS_DO_CIDADAO,
-    data: { modulo: 'extrato-pontos' },
-    loadComponent: () => import('./em-breve.page').then((m) => m.EmBrevePage),
-  },
   {
     path: 'rotas-coletor',
     canActivate: GUARDAS_DA_EQUIPE,

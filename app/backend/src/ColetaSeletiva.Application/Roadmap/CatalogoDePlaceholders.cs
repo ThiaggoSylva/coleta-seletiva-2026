@@ -30,13 +30,6 @@ public sealed class CatalogoDePlaceholders : ICatalogoDePlaceholders
     private static readonly IReadOnlyList<ModuloEmBreve> Modulos =
     [
         new(
-            "extrato-pontos",
-            "Extrato de pontos",
-            "Consulta do histórico de pontos de reconhecimento obtidos e utilizados pelo cidadão.",
-            "F8",
-            "/em-breve/extrato-pontos",
-            SituacaoEmBreve),
-        new(
             "rotas-coletor",
             "Rotas do coletor",
             "Acompanhamento das rotas de coleta e das retiradas programadas pela equipe da organização.",

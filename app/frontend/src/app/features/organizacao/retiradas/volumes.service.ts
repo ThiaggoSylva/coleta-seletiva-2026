@@ -77,6 +77,7 @@ export class VolumesService {
     pontoId: string;
     tipoResiduoId: string;
     quantidade: number;
+    codigoCidadao?: string;
   }): Observable<VolumeResposta> {
     return this.http.post<VolumeResposta>(`${this.base}/recebimentos`, entrada);
   }

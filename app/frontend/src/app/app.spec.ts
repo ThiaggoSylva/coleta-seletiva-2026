@@ -104,7 +104,8 @@ describe('App', () => {
 
     expect(links).toContain('/em-breve/transparencia-impacto');
     expect(links).not.toContain('/em-breve/preferencias-email');
-    expect(links).not.toContain('/em-breve/extrato-pontos');
+    expect(links).not.toContain('/cidadao/pontos');
+    expect(links).not.toContain('/cidadao/codigo');
     expect(links).not.toContain('/em-breve/rotas-coletor');
   });
 
@@ -115,7 +116,8 @@ describe('App', () => {
     const links = linksDaPagina(fixture);
 
     expect(links).toContain('/cidadao/preferencias-email');
-    expect(links).toContain('/em-breve/extrato-pontos');
+    expect(links).toContain('/cidadao/pontos');
+    expect(links).toContain('/cidadao/codigo');
     expect(links).not.toContain('/em-breve/rotas-coletor');
   });
 
@@ -126,8 +128,9 @@ describe('App', () => {
     const links = linksDaPagina(fixture);
 
     expect(links).toContain('/em-breve/rotas-coletor');
+    expect(links).toContain('/organizacao/fatores-pontos');
     expect(links).not.toContain('/em-breve/preferencias-email');
-    expect(links).not.toContain('/em-breve/extrato-pontos');
+    expect(links).not.toContain('/cidadao/pontos');
   });
 
   it('oferece rotas do coletor ao Operador', async () => {
@@ -147,7 +150,8 @@ describe('App', () => {
     const links = linksDaPagina(fixture);
 
     expect(links).not.toContain('/em-breve/preferencias-email');
-    expect(links).not.toContain('/em-breve/extrato-pontos');
+    expect(links).not.toContain('/cidadao/pontos');
+    expect(links).not.toContain('/cidadao/codigo');
     expect(links).not.toContain('/em-breve/rotas-coletor');
     expect(links).toContain('/em-breve/transparencia-impacto');
   });

@@ -25,7 +25,6 @@ public sealed class EmBreveApiTests
 
     private static readonly (string Id, string Fase)[] Modulos =
     [
-        ("extrato-pontos", "F8"),
         ("rotas-coletor", "F9"),
         ("transparencia-impacto", "F10"),
     ];
@@ -46,7 +45,7 @@ public sealed class EmBreveApiTests
     }
 
     [TestMethod]
-    public async Task Indice_publico_devolve_quatro_modulos_sem_dados_pessoais()
+    public async Task Indice_publico_devolve_os_modulos_sem_dados_pessoais()
     {
         using var cliente = _fabrica.CreateClient();
 
@@ -83,7 +82,6 @@ public sealed class EmBreveApiTests
 
         var tokens = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["extrato-pontos"] = tokenCidadao,
             ["rotas-coletor"] = tokenAdmin,
             ["transparencia-impacto"] = null,
         };
@@ -131,20 +129,15 @@ public sealed class EmBreveApiTests
         var tokenAdmin = CriarToken(Papeis.Administrador, comOrganizacao: true);
         var tokenOperador = CriarToken(Papeis.Operador, comOrganizacao: true);
 
-        foreach (var modulo in new[] { "extrato-pontos", "rotas-coletor" })
-        {
-            var anonimo = await EnviarAsync(cliente, $"/api/v1/em-breve/{modulo}", null);
-            Assert.AreEqual(HttpStatusCode.Unauthorized, anonimo.StatusCode);
-        }
+        var anonimo = await EnviarAsync(cliente, "/api/v1/em-breve/rotas-coletor", null);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, anonimo.StatusCode);
 
         var transparenciaAnonima = await EnviarAsync(cliente, "/api/v1/em-breve/transparencia-impacto", null);
         Assert.AreEqual(HttpStatusCode.NotImplemented, transparenciaAnonima.StatusCode);
 
-        await AssertarPapelAsync(cliente, tokenCidadao, "extrato-pontos", HttpStatusCode.NotImplemented);
         await AssertarPapelAsync(cliente, tokenCidadao, "rotas-coletor", HttpStatusCode.Forbidden);
         await AssertarPapelAsync(cliente, tokenAdmin, "rotas-coletor", HttpStatusCode.NotImplemented);
         await AssertarPapelAsync(cliente, tokenOperador, "rotas-coletor", HttpStatusCode.NotImplemented);
-        await AssertarPapelAsync(cliente, tokenAdmin, "extrato-pontos", HttpStatusCode.Forbidden);
     }
 
     [TestMethod]
