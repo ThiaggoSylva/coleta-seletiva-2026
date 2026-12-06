@@ -60,6 +60,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICatalogoDeMunicipios, CatalogoDeMunicipios>();
         services.AddScoped<IPerfilDaOrganizacao, PerfilDaOrganizacaoService>();
         services.AddScoped<IPontosDeColeta, PontosDeColetaService>();
+        services.AddScoped<ICuradoriaDeCandidatos, CuradoriaDeCandidatosService>();
         services.AddSingleton<IImportadorDePontos, ImportadorDePontos>();
         services.AddScoped<ILotesImportacao, LotesImportacaoService>();
         services.AddScoped<ISemeaduraDePontosPublicos, SemeaduraDePontosPublicosService>();
