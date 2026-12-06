@@ -154,6 +154,17 @@ public sealed class FotosDoPontoApiTests
 
             var tipo = await contexto.TiposResiduo.AsNoTracking().FirstAsync();
 
+            var vinculosMunicipio = new List<OrganizacaoMunicipio>
+            {
+                CriarVinculoDeMunicipio(_organizacaoAId, MunicipioGoiania),
+                CriarVinculoDeMunicipio(_organizacaoBId, MunicipioAparecida),
+            };
+            var vinculosTipo = new List<OrganizacaoTipo>
+            {
+                CriarVinculoDeTipo(_organizacaoAId, tipo.Id),
+                CriarVinculoDeTipo(_organizacaoBId, tipo.Id),
+            };
+
             var pontos = new List<PontoDeColeta>
             {
                 CriarPonto(_organizacaoAId, "Ponto A", MunicipioGoiania, tipo.Id),
@@ -173,6 +184,8 @@ public sealed class FotosDoPontoApiTests
             _pontoGaleriaId = pontos[5].Id;
             _pontoPendentePublicoId = pontos[6].Id;
 
+            contexto.OrganizacaoMunicipios.AddRange(vinculosMunicipio);
+            contexto.OrganizacaoTipos.AddRange(vinculosTipo);
             contexto.PontosDeColeta.AddRange(pontos);
             await contexto.SaveChangesAsync();
         }
@@ -229,6 +242,20 @@ public sealed class FotosDoPontoApiTests
             .UseSqlServer(_conexao, sqlServer => sqlServer.UseNetTopologySuite())
             .Options;
         return new ColetaSeletivaDbContext(options, new TenantContext());
+    }
+
+    private static OrganizacaoMunicipio CriarVinculoDeMunicipio(Guid organizacaoId, int municipioId)
+    {
+        var vinculo = OrganizacaoMunicipio.Criar(municipioId, Agora);
+        ((IEntidadeDaOrganizacao)vinculo).OrganizacaoId = organizacaoId;
+        return vinculo;
+    }
+
+    private static OrganizacaoTipo CriarVinculoDeTipo(Guid organizacaoId, Guid tipoResiduoId)
+    {
+        var vinculo = OrganizacaoTipo.Criar(tipoResiduoId, aceitaRetiradaDomiciliar: false, Agora);
+        ((IEntidadeDaOrganizacao)vinculo).OrganizacaoId = organizacaoId;
+        return vinculo;
     }
 
     private static PontoDeColeta CriarPonto(Guid organizacaoId, string nome, int municipioId, Guid tipoId)
