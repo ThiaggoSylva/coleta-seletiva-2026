@@ -15,6 +15,7 @@ using ColetaSeletiva.Infrastructure.AuditoriaDeEventos;
 using ColetaSeletiva.Infrastructure.Catalogo;
 using ColetaSeletiva.Infrastructure.ConsultaPublica;
 using ColetaSeletiva.Infrastructure.FontesPublicas;
+using ColetaSeletiva.Infrastructure.Importacao;
 using ColetaSeletiva.Infrastructure.Perfis;
 using ColetaSeletiva.Infrastructure.Pontos;
 using ColetaSeletiva.Infrastructure.Retiradas;
@@ -59,6 +60,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICatalogoDeMunicipios, CatalogoDeMunicipios>();
         services.AddScoped<IPerfilDaOrganizacao, PerfilDaOrganizacaoService>();
         services.AddScoped<IPontosDeColeta, PontosDeColetaService>();
+        services.AddSingleton<IImportadorDePontos, ImportadorDePontos>();
+        services.AddScoped<ILotesImportacao, LotesImportacaoService>();
         services.AddScoped<IRetiradas, RetiradasService>();
         services.AddScoped<IDisponibilidadeDeRetirada, DisponibilidadeDeRetiradaService>();
         services.AddScoped<IVolumes, VolumesService>();
