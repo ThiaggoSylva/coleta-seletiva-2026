@@ -872,6 +872,7 @@ internal sealed class RetiradasService : IRetiradas
             await _creditosDePontos.AdicionarCreditoDoVolumeAsync(
                 volume,
                 solicitacao.CidadaoId,
+                atorUsuarioId,
                 cancellationToken);
         }
 

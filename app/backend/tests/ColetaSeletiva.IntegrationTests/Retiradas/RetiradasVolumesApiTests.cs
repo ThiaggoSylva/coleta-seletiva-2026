@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using ColetaSeletiva.Application.Acesso.RegistroDeCidadao;
 using ColetaSeletiva.Application.Acesso.RegistroDeOrganizacao;
+using ColetaSeletiva.Application.Auditoria;
 using ColetaSeletiva.Application.Erros;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Pontos;
@@ -881,6 +882,125 @@ public sealed class RetiradasVolumesApiTests
                 .AsNoTracking()
                 .SingleAsync(item => item.Id == volumeId);
             Assert.AreEqual(4.250m, original.Quantidade, "O registro original permanece imutável.");
+        }
+    }
+
+    [TestMethod]
+    public async Task Credito_e_correcao_geram_auditoria_sem_dado_pessoal()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var tokenCidadao = await EntrarAsync(cliente, _emailCidadaoA);
+        var tokenAdmin = await EntrarAsync(cliente, _emailAdminA);
+
+        await SemearFatorDePontosAsync(_tipoVidroId, 5m);
+
+        var criada = await CriarRetiradaAsync(
+            cliente,
+            tokenCidadao,
+            _dataPadrao,
+            ("Manha", 3m, _tipoVidroId));
+
+        var agendada = await EnviarAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/retiradas/{criada.Id}/agendar",
+            tokenAdmin,
+            new
+            {
+                data = _dataPadrao.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                periodo = "Manha",
+            });
+        AssertStatus(HttpStatusCode.OK, agendada);
+
+        var executada = await EnviarAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/retiradas/{criada.Id}/executar",
+            tokenAdmin,
+            new
+            {
+                itens = new[]
+                {
+                    new { tipoResiduoId = _tipoVidroId, quantidade = 3m },
+                },
+            });
+        AssertStatus(HttpStatusCode.OK, executada);
+
+        Guid volumeId;
+        Guid creditoId;
+        await using (var contexto = CriarContexto())
+        {
+            var volume = await contexto.RegistrosDeVolume
+                .AsNoTracking()
+                .SingleAsync(item => item.SolicitacaoId == criada.Id
+                    && item.TipoResiduoId == _tipoVidroId);
+            volumeId = volume.Id;
+
+            var credito = await contexto.LancamentosDePontos
+                .AsNoTracking()
+                .SingleAsync(item => item.RegistroVolumeId == volume.Id
+                    && item.Tipo == TipoLancamentoDePontos.Credito);
+            creditoId = credito.Id;
+            Assert.AreEqual(15, credito.Pontos, "3,000 L de óleo a 5 pontos/L valem 15 pontos.");
+        }
+
+        var ajuste = await EnviarAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/volumes/{volumeId}/ajustes",
+            tokenAdmin,
+            new { quantidade = -1m, motivo = "Correção de pesagem" });
+        AssertStatus(HttpStatusCode.Created, ajuste);
+
+        await using (var contexto = CriarContexto())
+        {
+            var correcao = await contexto.LancamentosDePontos
+                .AsNoTracking()
+                .SingleAsync(item => item.RegistroVolumeId == volumeId
+                    && item.Tipo == TipoLancamentoDePontos.Correcao);
+
+            var auditorias = await contexto.Auditorias
+                .AsNoTracking()
+                .Where(item => item.EntidadeId == creditoId || item.EntidadeId == correcao.Id)
+                .ToListAsync();
+
+            Assert.AreEqual(
+                2,
+                auditorias.Count,
+                "Crédito e correção devem gerar um evento de auditoria cada.");
+
+            var auditoriaDoCredito = auditorias.Single(
+                item => item.Acao == AcoesAuditadas.CreditoDePontosRegistrado);
+            Assert.AreEqual(EntidadesAuditadas.LancamentoPontos, auditoriaDoCredito.Entidade);
+            Assert.AreEqual(creditoId, auditoriaDoCredito.EntidadeId);
+            Assert.AreEqual(_organizacaoAId, auditoriaDoCredito.OrganizacaoId);
+            Assert.AreEqual(_adminAId, auditoriaDoCredito.AtorUsuarioId);
+            Assert.AreEqual("tipo=Credito;pontos=15", auditoriaDoCredito.CamposAlterados);
+
+            var auditoriaDaCorrecao = auditorias.Single(
+                item => item.Acao == AcoesAuditadas.CorrecaoDePontosRegistrada);
+            Assert.AreEqual(EntidadesAuditadas.LancamentoPontos, auditoriaDaCorrecao.Entidade);
+            Assert.AreEqual(correcao.Id, auditoriaDaCorrecao.EntidadeId);
+            Assert.AreEqual(_organizacaoAId, auditoriaDaCorrecao.OrganizacaoId);
+            Assert.AreEqual(_adminAId, auditoriaDaCorrecao.AtorUsuarioId);
+            Assert.AreEqual("tipo=Correcao;pontos=-3", auditoriaDaCorrecao.CamposAlterados);
+
+            foreach (var auditoria in auditorias)
+            {
+                var campos = auditoria.CamposAlterados ?? string.Empty;
+                Assert.IsFalse(
+                    campos.Contains("Ana", StringComparison.OrdinalIgnoreCase),
+                    "A auditoria não pode conter o nome do cidadão.");
+                Assert.IsFalse(
+                    campos.Contains("Souza", StringComparison.OrdinalIgnoreCase),
+                    "A auditoria não pode conter o nome do cidadão.");
+                Assert.IsFalse(
+                    campos.Contains(_emailCidadaoA, StringComparison.OrdinalIgnoreCase),
+                    "A auditoria não pode conter o e-mail do cidadão.");
+                Assert.IsFalse(
+                    campos.Contains("99999", StringComparison.Ordinal),
+                    "A auditoria não pode conter o telefone do cidadão.");
+            }
         }
     }
 

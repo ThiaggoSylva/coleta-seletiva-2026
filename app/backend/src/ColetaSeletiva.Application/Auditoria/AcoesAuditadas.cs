@@ -36,4 +36,7 @@ public static class AcoesAuditadas
     public const string VolumeRegistrado = "volume.registrado";
     public const string VolumeAjustado = "volume.ajustado";
     public const string FatoresDePontosAtualizados = "organizacao.fatores-pontos.atualizados";
+    public const string CreditoDePontosRegistrado = "pontos.credito.registrado";
+    public const string CorrecaoDePontosRegistrada = "pontos.correcao.registrada";
+    public const string PendenciaDePontosRegistrada = "pontos.pendencia.registrada";
 }

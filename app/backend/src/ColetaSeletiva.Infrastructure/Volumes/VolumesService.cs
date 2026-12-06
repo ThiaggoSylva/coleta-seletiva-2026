@@ -217,6 +217,7 @@ internal sealed class VolumesService : IVolumes
         await _creditosDePontos.AdicionarCreditoDoVolumeAsync(
             volume,
             cidadaoId,
+            operadorUsuarioId,
             cancellationToken);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -310,6 +311,7 @@ internal sealed class VolumesService : IVolumes
             original,
             ajuste,
             totalAposAjuste,
+            operadorUsuarioId,
             cancellationToken);
 
         await _dbContext.SaveChangesAsync(cancellationToken);

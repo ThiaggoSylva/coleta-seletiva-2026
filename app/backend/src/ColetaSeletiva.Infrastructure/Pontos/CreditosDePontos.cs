@@ -1,4 +1,6 @@
+using ColetaSeletiva.Application.Auditoria;
 using ColetaSeletiva.Application.Pontos;
+using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Pontos;
 using ColetaSeletiva.Domain.Retiradas;
 using ColetaSeletiva.Infrastructure.Persistencia;
@@ -9,15 +11,18 @@ namespace ColetaSeletiva.Infrastructure.Pontos;
 internal sealed class CreditosDePontos : ICreditosDePontos
 {
     private readonly ColetaSeletivaDbContext _dbContext;
+    private readonly TimeProvider _relogio;
 
-    public CreditosDePontos(ColetaSeletivaDbContext dbContext)
+    public CreditosDePontos(ColetaSeletivaDbContext dbContext, TimeProvider relogio)
     {
         _dbContext = dbContext;
+        _relogio = relogio;
     }
 
     public async Task AdicionarCreditoDoVolumeAsync(
         RegistroDeVolume volume,
         Guid? cidadaoId,
+        Guid atorUsuarioId,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(volume);
@@ -49,20 +54,26 @@ internal sealed class CreditosDePontos : ICreditosDePontos
             return;
         }
 
-        _dbContext.LancamentosDePontos.Add(
-            LancamentoDePontos.CriarCredito(
-                cidadao,
-                volume.OrganizacaoId,
-                volume.Id,
-                volume.Quantidade,
-                fator.Fator,
-                volume.OcorridoEmUtc));
+        var creditoDePontos = LancamentoDePontos.CriarCredito(
+            cidadao,
+            volume.OrganizacaoId,
+            volume.Id,
+            volume.Quantidade,
+            fator.Fator,
+            volume.OcorridoEmUtc);
+
+        _dbContext.LancamentosDePontos.Add(creditoDePontos);
+        RegistrarAuditoria(
+            creditoDePontos,
+            AcoesAuditadas.CreditoDePontosRegistrado,
+            atorUsuarioId);
     }
 
     public async Task AdicionarCorrecaoDoAjusteAsync(
         RegistroDeVolume original,
         RegistroDeVolume ajuste,
         decimal totalAposAjuste,
+        Guid atorUsuarioId,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(original);
@@ -102,29 +113,62 @@ internal sealed class CreditosDePontos : ICreditosDePontos
 
         if (correcao.PontosDaCorrecao != 0)
         {
-            _dbContext.LancamentosDePontos.Add(
-                LancamentoDePontos.CriarCorrecao(
-                    credito.CidadaoId,
-                    original.OrganizacaoId,
-                    original.Id,
-                    correcao.PontosDaCorrecao,
-                    credito.Fator,
-                    ajuste.OcorridoEmUtc,
-                    motivo));
+            var lancamentoDeCorrecao = LancamentoDePontos.CriarCorrecao(
+                credito.CidadaoId,
+                original.OrganizacaoId,
+                original.Id,
+                correcao.PontosDaCorrecao,
+                credito.Fator,
+                ajuste.OcorridoEmUtc,
+                motivo);
+
+            _dbContext.LancamentosDePontos.Add(lancamentoDeCorrecao);
+            RegistrarAuditoria(
+                lancamentoDeCorrecao,
+                AcoesAuditadas.CorrecaoDePontosRegistrada,
+                atorUsuarioId);
         }
 
         if (correcao.PontosDaPendencia > 0)
         {
-            _dbContext.LancamentosDePontos.Add(
-                LancamentoDePontos.CriarPendencia(
-                    credito.CidadaoId,
-                    original.OrganizacaoId,
-                    original.Id,
-                    correcao.PontosDaPendencia,
-                    credito.Fator,
-                    ajuste.OcorridoEmUtc,
-                    motivo));
+            var lancamentoDePendencia = LancamentoDePontos.CriarPendencia(
+                credito.CidadaoId,
+                original.OrganizacaoId,
+                original.Id,
+                correcao.PontosDaPendencia,
+                credito.Fator,
+                ajuste.OcorridoEmUtc,
+                motivo);
+
+            _dbContext.LancamentosDePontos.Add(lancamentoDePendencia);
+            RegistrarAuditoria(
+                lancamentoDePendencia,
+                AcoesAuditadas.PendenciaDePontosRegistrada,
+                atorUsuarioId);
         }
+    }
+
+    /// <summary>
+    /// Auditoria na mesma transação do lançamento e sem dado pessoal (RN-02; RNF-05).
+    /// O identificador do cidadão fica apenas no lançamento, com FK; o evento guarda
+    /// somente tipo e pontos, o suficiente para rastrear o crédito e a correção.
+    /// </summary>
+    private void RegistrarAuditoria(
+        LancamentoDePontos lancamento,
+        string acao,
+        Guid atorUsuarioId)
+    {
+        _dbContext.Auditorias.Add(new Auditoria
+        {
+            OrganizacaoId = lancamento.OrganizacaoId,
+            AtorUsuarioId = atorUsuarioId,
+            Acao = acao,
+            Entidade = EntidadesAuditadas.LancamentoPontos,
+            EntidadeId = lancamento.Id,
+            CorrelacaoId = Guid.NewGuid(),
+            OcorridoEmUtc = _relogio.GetUtcNow(),
+            CamposAlterados = $"tipo={lancamento.Tipo};pontos={lancamento.Pontos}",
+        });
     }
 
     private async Task<long> ObterSaldoComLockAsync(

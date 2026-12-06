@@ -14,4 +14,5 @@ public static class EntidadesAuditadas
     public const string SolicitacaoRetirada = "SolicitacaoRetirada";
     public const string RegistroVolume = "RegistroVolume";
     public const string FatorDePontos = "FatorPontos";
+    public const string LancamentoPontos = "LancamentoPontos";
 }
