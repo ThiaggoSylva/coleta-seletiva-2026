@@ -8,6 +8,7 @@ using ColetaSeletiva.Application.Acesso.RegistroDeCidadao;
 using ColetaSeletiva.Application.Acesso.RegistroDeOrganizacao;
 using ColetaSeletiva.Application.Erros;
 using ColetaSeletiva.Domain.Entidades;
+using ColetaSeletiva.Domain.Pontos;
 using ColetaSeletiva.Domain.Retiradas;
 using ColetaSeletiva.Infrastructure.Persistencia;
 using ColetaSeletiva.Infrastructure.Tenancy;
@@ -783,6 +784,107 @@ public sealed class RetiradasVolumesApiTests
     }
 
     [TestMethod]
+    public async Task Ajuste_de_volume_gera_correcao_sem_alterar_o_credito()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var tokenCidadao = await EntrarAsync(cliente, _emailCidadaoA);
+        var tokenAdmin = await EntrarAsync(cliente, _emailAdminA);
+
+        await SemearFatorDePontosAsync(_tipoPapelId, 2m);
+
+        var criada = await CriarRetiradaAsync(
+            cliente,
+            tokenCidadao,
+            _dataPadrao,
+            ("Manha", 4.250m, _tipoPapelId));
+
+        var agendada = await EnviarAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/retiradas/{criada.Id}/agendar",
+            tokenAdmin,
+            new
+            {
+                data = _dataPadrao.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                periodo = "Manha",
+            });
+        AssertStatus(HttpStatusCode.OK, agendada);
+
+        var executada = await EnviarAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/retiradas/{criada.Id}/executar",
+            tokenAdmin,
+            new
+            {
+                itens = new[]
+                {
+                    new { tipoResiduoId = _tipoPapelId, quantidade = 4.250m },
+                },
+            });
+        AssertStatus(HttpStatusCode.OK, executada);
+
+        Guid volumeId;
+        await using (var contexto = CriarContexto())
+        {
+            var volume = await contexto.RegistrosDeVolume
+                .AsNoTracking()
+                .SingleAsync(item => item.SolicitacaoId == criada.Id
+                    && item.TipoResiduoId == _tipoPapelId);
+            volumeId = volume.Id;
+
+            var credito = await contexto.LancamentosDePontos
+                .AsNoTracking()
+                .SingleAsync(item => item.RegistroVolumeId == volume.Id
+                    && item.Tipo == TipoLancamentoDePontos.Credito);
+            Assert.AreEqual(8, credito.Pontos, "4,250 kg de papel a 2 pontos/kg valem 8 pontos.");
+        }
+
+        var ajuste = await EnviarAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/volumes/{volumeId}/ajustes",
+            tokenAdmin,
+            new { quantidade = -1.000m, motivo = "Correção de pesagem" });
+        AssertStatus(HttpStatusCode.Created, ajuste);
+
+        using (var corpo = JsonDocument.Parse(await ajuste.Content.ReadAsStringAsync()))
+        {
+            Assert.AreEqual(3.250m, corpo.RootElement.GetProperty("totalDoOriginal").GetDecimal());
+        }
+
+        await using (var contexto = CriarContexto())
+        {
+            var lancamentos = await contexto.LancamentosDePontos
+                .AsNoTracking()
+                .Where(item => item.RegistroVolumeId == volumeId)
+                .OrderBy(item => item.OcorridoEmUtc)
+                .ToListAsync();
+
+            Assert.AreEqual(2, lancamentos.Count, "O ajuste deve acrescentar apenas a correção.");
+
+            var credito = lancamentos.Single(item => item.Tipo == TipoLancamentoDePontos.Credito);
+            Assert.AreEqual(8, credito.Pontos, "O crédito original não pode ser alterado.");
+            Assert.AreEqual(2m, credito.Fator);
+
+            var correcao = lancamentos.Single(item => item.Tipo == TipoLancamentoDePontos.Correcao);
+            Assert.AreEqual(-2, correcao.Pontos, "3,250 kg valem 6 pontos: correção de −2.");
+            Assert.AreEqual("Correção de pesagem", correcao.Motivo);
+            Assert.AreEqual(volumeId, correcao.RegistroVolumeId);
+            Assert.AreEqual(_cidadaoAId, correcao.CidadaoId);
+
+            Assert.IsFalse(
+                lancamentos.Any(item => item.Tipo == TipoLancamentoDePontos.Pendencia),
+                "Com saldo suficiente a correção não deve gerar pendência.");
+
+            var original = await contexto.RegistrosDeVolume
+                .AsNoTracking()
+                .SingleAsync(item => item.Id == volumeId);
+            Assert.AreEqual(4.250m, original.Quantidade, "O registro original permanece imutável.");
+        }
+    }
+
+    [TestMethod]
     public async Task Notificacoes_marcam_leitura_e_nao_vazam_entre_usuarios()
     {
         using var cliente = _fabrica.CreateClient();
@@ -1054,6 +1156,31 @@ public sealed class RetiradasVolumesApiTests
         }
 
         contexto.SolicitacoesDeRetirada.RemoveRange(abertas);
+        await contexto.SaveChangesAsync();
+    }
+
+    private static async Task SemearFatorDePontosAsync(Guid tipoResiduoId, decimal fator)
+    {
+        await using var contexto = CriarContexto();
+        var existe = await contexto.FatoresDePontos
+            .AnyAsync(item => item.OrganizacaoId == _organizacaoAId
+                && item.TipoResiduoId == tipoResiduoId
+                && item.VigenteAte == null);
+
+        if (existe)
+        {
+            return;
+        }
+
+        contexto.FatoresDePontos.Add(
+            FatorDePontos.Criar(
+                _organizacaoAId,
+                tipoResiduoId,
+                fator,
+                HojeLocal().AddDays(-1),
+                vigenteAte: null,
+                DateTimeOffset.UtcNow));
+
         await contexto.SaveChangesAsync();
     }
 

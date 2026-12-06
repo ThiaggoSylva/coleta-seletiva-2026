@@ -1,4 +1,5 @@
 using ColetaSeletiva.Application.Erros;
+using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Retiradas;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Retiradas;
@@ -13,11 +14,16 @@ internal sealed class VolumesService : IVolumes
 {
     private readonly ColetaSeletivaDbContext _dbContext;
     private readonly TimeProvider _relogio;
+    private readonly ICreditosDePontos _creditosDePontos;
 
-    public VolumesService(ColetaSeletivaDbContext dbContext, TimeProvider relogio)
+    public VolumesService(
+        ColetaSeletivaDbContext dbContext,
+        TimeProvider relogio,
+        ICreditosDePontos creditosDePontos)
     {
         _dbContext = dbContext;
         _relogio = relogio;
+        _creditosDePontos = creditosDePontos;
     }
 
     public async Task<PaginaDeVolumes> ListarAsync(
@@ -227,6 +233,9 @@ internal sealed class VolumesService : IVolumes
                 new ErroDeAcessoNegado("Operador não encontrado na organização."));
         }
 
+        await using var transacao = await _dbContext.Database.BeginTransactionAsync(
+            cancellationToken);
+
         await _dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT 1 FROM [RegistroVolume] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {volumeId}",
             cancellationToken);
@@ -238,7 +247,8 @@ internal sealed class VolumesService : IVolumes
             .SumAsync(volume => (decimal?)volume.Quantidade, cancellationToken) ?? 0m;
 
         var totalAtual = original.Quantidade + ajustesExistentes;
-        if (totalAtual + entrada.Quantidade < 0)
+        var totalAposAjuste = totalAtual + entrada.Quantidade;
+        if (totalAposAjuste < 0)
         {
             return Result.Fail<VolumeResposta>(
                 new ErroDeConflito(
@@ -266,7 +276,15 @@ internal sealed class VolumesService : IVolumes
             entrada.Motivo);
 
         _dbContext.RegistrosDeVolume.Add(ajuste);
+
+        await _creditosDePontos.AdicionarCorrecaoDoAjusteAsync(
+            original,
+            ajuste,
+            totalAposAjuste,
+            cancellationToken);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
 
         return Result.Ok(await MapearAsync(ajuste, cancellationToken));
     }
