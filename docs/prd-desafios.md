@@ -4,6 +4,7 @@
 - **Data:** 2026-11-09.
 - **Revisão:** 2026-11-14 — entrevista de validação com o solicitante; v1.1 e v2 mantidas juntas, prioridades P0/P1 confirmadas, níveis configuráveis sem números fixos e destino do TDD em `docs/tdd.md`.
 - **Validação:** 2026-11-14 — aprovado pelo solicitante via ferramenta `question`, após revisão de escopo, prioridades, níveis e destino do TDD.
+- **Revisão:** 2026-12-06 — revisão da fase F8 (seção 12.4) registra faixas de nível por configuração, ausência de pontos retroativos e entrega do código do cidadão na própria F8; requisitos, regras e critérios de 2026-11-14 permanecem inalterados.
 - **Origem:** evoluções listadas em `docs/prd.md`, seção 5.2, detalhadas no mesmo padrão do modelo `locadora-de-veiculos-2026`.
 - **Base de produto:** `docs/prd.md` (v1).
 - **Natureza da entrega:** documentação de produto, sem implementação nem desenho técnico. As decisões de escopo foram esclarecidas pela ferramenta `question`; o que ainda depende de validação está marcado como pendência.
@@ -249,3 +250,17 @@ Premissas: v1 implementada e estável antes de iniciar a v1.1; v1.1 antes da v2;
 - **Pendências para o desenho:** nenhuma bloqueante. A fonte validada dos fatores de impacto bloqueia apenas o uso real de RF-17 e RF-18, não o desenho técnico; as demais pendências são não bloqueantes para o desenho.
 - **Entrevista técnica futura:** provedor de e-mail e filas de envio, armazenamento e tratamento de imagens, modelo de pontos e faixas configuráveis, PWA e armazenamento offline, estratégia de sincronização e idempotência, heurística de rota, papel de administração da plataforma, versionamento de fatores, observabilidade e testes.
 - **Próximo passo:** depois de validar, usar `/generate-tdd Use docs/prd-desafios.md como base validada`.
+
+### 12.4 Decisões da fase F8 — revisão de 2026-12-06
+
+Revisão de escopo da F8 (RF-04 a RF-10, RN-01 a RN-04, RNF-02 a RNF-04 e CA-02 a CA-05), sem alterar requisitos, regras ou critérios validados em 2026-11-14. O texto já fixava o essencial; esta revisão registra três pontos que ficavam em aberto para o desenho técnico.
+
+| Decisão | Registro | Efeito |
+| --- | --- | --- |
+| Faixas de nível | Mantidas **configuráveis pela plataforma**, sem números fixos neste PRD (RN-04). A F8 entrega as faixas iniciais por configuração/seed e exibe o nível na consulta do cidadão; a gestão visual das faixas pela plataforma permanece na F10 | RF-07 passa a ser verificável na F8 sem antecipar o papel Administrador da plataforma; nenhuma faixa é tratada como regra de negócio imutável |
+| Pontos retroativos | **Sem crédito retroativo e sem backfill**: volumes registrados antes da entrada da F8 não geram lançamento de pontos | RN-01 e RN-02 permanecem válidas sem reescrever histórico nem relatórios já publicados; o extrato passa a existir a partir da F8, e a ausência de pontos anteriores é comportamento esperado, não pendência |
+| Código do cidadão (P1) | Entregue **na F8, junto com o recebimento em ponto** (RF-05 e RF-06) | O recebimento em ponto só pontua com cidadão identificado pelo código, como já exige RN-03; sem o código, a parte de pontos de CA-03 não é verificável |
+
+Consequências aceitas: o nível mostrado na F8 depende de faixas semeadas por configuração; cidadãos com volumes anteriores à fase aparecem com saldo inicial zero; e a F8 não fecha sem o código do cidadão, mesmo sendo P1 no rascunho original.
+
+Nenhuma pendência da seção 12.2 muda de classificação por causa desta revisão. O handoff da F8 para o TDD é o da seção 12.3, com a revisão técnica registrada em `docs/tdd.md` seção 14.
