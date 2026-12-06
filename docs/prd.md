@@ -1,6 +1,6 @@
 # PRD — Plataforma Web de Coleta Seletiva e Pontos de Descarte
 
-- **Status:** Validado para TDD em 2026-11-10, por aprovação explícita do solicitante pela ferramenta `question`; handoff liberado (ver 12.2). **Revisão de 2026-11-16:** acrescenta RF-23 (pontos de fontes públicas), validada pela mesma ferramenta. **Revisão de 2026-11-19:** acrescenta a seção 13 (placeholders de roadmap), validada pela mesma ferramenta.
+- **Status:** Validado para TDD em 2026-11-10, por aprovação explícita do solicitante pela ferramenta `question`; handoff liberado (ver 12.2). **Revisão de 2026-11-16:** acrescenta RF-23 (pontos de fontes públicas), validada pela mesma ferramenta. **Revisão de 2026-11-19:** acrescenta a seção 13 (placeholders de roadmap), validada pela mesma ferramenta. **Revisão de 2026-12-06:** acrescenta a seção 14 (importação e curadoria de pontos: RF-28, RN-14, RNF-12, RNF-13 e CA-17–CA-19) e emenda RF-08 e RF-23; pendente de validação pela ferramenta `question`.
 - **Data:** 2026-11-10 (rascunho original de 2026-11-09; revisão e entrevista de validação em 2026-11-10).
 - **Origem:** tema escolhido pelo solicitante para o TCC da Academia do Programador. Estrutura, rigor e nível de detalhe seguem o modelo `locadora-de-veiculos-2026`. Pedido de revisão e validação de `docs/prd.md` registrado nesta data.
 - **Natureza da entrega:** documentação preparatória, sem implementação.
@@ -38,7 +38,7 @@ O processo atual das organizações, os dados de operação e o comportamento do
 | Exclusão de conta | Bloqueada enquanto houver solicitação em Solicitada ou Agendada (RF-21). |
 | Ajuste de volume | Administrador e Operador, com motivo obrigatório e registro de auditoria (RF-16). |
 | Relatórios | Painel e CSV restritos ao Administrador; o CSV não contém dados pessoais (RF-17, RF-18, RNF-02). |
-| Gestão de pontos | Somente o Administrador cadastra, edita e retira pontos; o município do ponto deve estar entre os atendidos e o ponto deve aceitar ao menos um tipo habilitado (RF-08). |
+| Gestão de pontos | Somente o Administrador cadastra, edita e retira pontos; o município do ponto deve estar entre os atendidos e o ponto deve aceitar ao menos um tipo habilitado (RF-08). A aprovação de candidato de importação cria ponto pelas mesmas regras, e a importação em si nunca cria ponto (RF-28, seção 14). |
 | Bloqueio e despublicação | Bloquear uma data ou despublicar a organização não cancela solicitações existentes; apenas impede novas solicitações e remove a visibilidade pública conforme RN-12. |
 | Horário de funcionamento | Intervalos devem começar e terminar no mesmo dia; horários que atravessam a meia-noite não são suportados na v1 (RF-08, RN-08). |
 
@@ -147,9 +147,9 @@ O administrador consulta o painel por período, tipo e origem, exporta o relató
 ### 7.2 Catálogo e pontos
 
 - **RF-07 — Catálogo e tipos habilitados (P0):** exibir o catálogo da plataforma (código, nome, categoria, unidade fixa, orientações de preparo) e permitir que o administrador habilite os tipos que a organização atende, indicando para cada um se aceita retirada domiciliar. O catálogo é somente leitura na v1; o catálogo inicial de tipos e unidades será validado com uma organização (12.1).
-- **RF-08 — Gerir pontos de coleta (P0):** o administrador insere, edita, lista e retira logicamente pontos com nome, endereço (UF, município, bairro, rua, número, complemento, CEP), coordenadas definidas no mapa, horário de funcionamento por dia da semana (um ou mais intervalos no mesmo dia), tipos aceitos (subconjunto não vazio dos tipos habilitados), observações e status Ativo, Inativo ou Indisponível temporariamente. O município do ponto deve constar entre os municípios atendidos pela organização. Nome único por organização. Horários que atravessam a meia-noite não são aceitos na v1 (RN-08).
+- **RF-08 — Gerir pontos de coleta (P0):** o administrador insere, edita, lista e retira logicamente pontos com nome, endereço (UF, município, bairro, rua, número, complemento, CEP), coordenadas definidas no mapa, horário de funcionamento por dia da semana (um ou mais intervalos no mesmo dia), tipos aceitos (subconjunto não vazio dos tipos habilitados), observações e status Ativo, Inativo ou Indisponível temporariamente. O município do ponto deve constar entre os municípios atendidos pela organização. Nome único por organização. Horários que atravessam a meia-noite não são aceitos na v1 (RN-08). A criação de ponto também pode decorrer da aprovação de um candidato de importação, com estas mesmas validações; a importação em si não cria nem altera ponto (RF-28, seção 14).
 - **RF-09 — Consultar pontos publicamente (P0):** consulta sem login, somente leitura, de pontos ativos de organizações publicadas. Filtros: município, tipo de resíduo, "aberto agora" e proximidade a partir da localização informada pelo dispositivo. Mostrar mapa e lista equivalente, horários, tipos aceitos e contato da organização. Nenhum dado pessoal é exposto.
-- **RF-23 — Consultar pontos de fontes públicas (P1):** a consulta anônima combina os pontos cadastrados pelas organizações com pontos de coleta reais lidos do OpenStreetMap, sempre identificados como fonte externa e com atribuição ODbL. A leitura externa só ocorre quando há recorte geográfico (município selecionado ou localização com raio), respeita o filtro de tipo de resíduo quando aplicável, nunca substitui o cadastro da plataforma, não expõe dados pessoais e não impede a consulta quando a fonte estiver indisponível. Pontos externos não são editáveis, não são retirados pelo produto e não participam de retiradas ou registros de volume na v1.
+- **RF-23 — Consultar pontos de fontes públicas (P1):** a consulta anônima combina os pontos cadastrados pelas organizações com pontos de coleta reais lidos do OpenStreetMap, sempre identificados como fonte externa e com atribuição ODbL. A leitura externa só ocorre quando há recorte geográfico (município selecionado ou localização com raio), respeita o filtro de tipo de resíduo quando aplicável, nunca substitui o cadastro da plataforma, não expõe dados pessoais e não impede a consulta quando a fonte estiver indisponível. Pontos externos não são editáveis, não são retirados pelo produto e não participam de retiradas ou registros de volume na v1. A semeadura de um recorte do OpenStreetMap não altera essa regra: ela produz candidatos de curadoria (RF-28) e não pontos, e o ponto só passa a existir se for aprovado, quando então é tratado como ponto da organização, com a origem e a atribuição preservadas.
 
 ### 7.3 Retiradas
 
@@ -375,3 +375,92 @@ Catálogo somente leitura, definido em código/configuração da aplicação, co
 - Decisões técnicas a entrevistar no TDD: formato exato e caminhos do índice e das operações, modelo do problema `501`, estratégia de um componente reutilizável de página “Em breve”, pontos de navegação por papel, estrutura do catálogo estático e estratégia de testes de API e de viewports desktop/mobile.
 - Estado do handoff: **validado em 2026-11-19** por aprovação explícita do solicitante pela ferramenta `question`; handoff liberado para o TDD.
 - Aprovador e método: solicitante do projeto, identidade e papel institucional não presumidos; aprovação registrada pela ferramenta `question` em 2026-11-19, sem entrevista com organização ou cidadão real.
+
+## 14. Importação e curadoria de pontos — revisão de 2026-12-06
+
+- **Status:** Confirmada em 2026-12-06 pela ferramenta `question` (9 perguntas, opção recomendada em todas), com as correções factuais aplicadas (nomes reais, entidades em `Domain`, `PendenciaDeTipo`, dedup contra original Pendente ou ponto); o conteúdo validado em 2026-11-10, 2026-11-16 e 2026-11-19 permanece inalterado.
+- **Origem:** pedido do solicitante para preparar a plataforma para venda a prefeituras, começando por importar a base de pontos que o município já possui — planilhas e recorte do OpenStreetMap — com curadoria antes de qualquer publicação.
+- **Relação com as versões:** acrescenta RF-28, RN-14, RNF-12, RNF-13 e CA-17 a CA-19, e emenda RF-08 e RF-23. A numeração continua em RF-28, RN-14, RNF-12 e CA-17 porque RF-24 a RF-27, RN-13, RNF-09 a RNF-11 e CA-13 a CA-16 pertencem à revisão de 2026-11-19. Não altera o escopo das seções 5 a 13.
+
+### 14.1 Contexto e problema
+
+Uma prefeitura que chega à plataforma não tem catálogo de pontos: os pontos existem em planilhas de secretarias, em documentos e no OpenStreetMap, com endereço sem coordenada, nome repetido e o mesmo tipo escrito de várias formas. Cadastrar ponto a ponto, pelo formulário do RF-08, consome semanas e é o principal motivo de a plataforma não sair do piloto.
+
+Hipótese de valor (não validada com prefeituras reais): importar a base existente e curar candidatos reduz o tempo de implantação de semanas para horas, e a base aprovada nasce com responsável identificado.
+
+### 14.2 Objetivos e métricas
+
+- Objetivo: toda linha válida de planilha e todo elemento aceito de um recorte público termina em um candidato rastreável, e nenhum ponto existe sem decisão explícita de curadoria.
+- Indicador verificável: nenhum ponto criado sem aprovação; nenhum candidato visível na consulta pública; reenvio do mesmo arquivo não gera candidatos duplicados.
+- Baselines e metas de tempo de implantação: **A definir**; não há medição com prefeitura real nem responsável designado para esse acompanhamento.
+
+### 14.3 Público-alvo e stakeholders
+
+- Administrador da organização: importa, cura e aprova; é o único papel com acesso à fila de curadoria.
+- Operador da organização: continua sem gestão de pontos e não acessa a fila de curadoria.
+- Prefeitura (organização gestora): fornece a planilha e responde pelo conteúdo aprovado.
+- Produto e engenharia: respondem pelo mapeamento entre tipos da planilha e catálogo, e pela revisão da licença da fonte pública (14.11).
+
+### 14.4 Escopo da revisão
+
+Incluído: importação de CSV e XLSX; semeadura por recorte do OpenStreetMap; lote imutável com relatório por linha; fila de candidatos com aprovar, corrigir e rejeitar; deduplicação; auditoria; criação do ponto somente na aprovação.
+
+Fora de escopo: importar ponto direto para a tabela de pontos; editar ponto de origem pública fora da curadoria; atualizar automaticamente ponto já aprovado; geocodificar endereço sem coordenada; mapear automaticamente tipo não reconhecido; usar candidato em retirada, recebimento, relatório ou transparência.
+
+### 14.5 Jornadas e casos de uso
+
+- **J-11 — Importar a planilha do município:** o administrador envia o arquivo e recebe o relatório do lote com linhas aceitas, duplicadas e rejeitadas; nenhum ponto aparece na consulta pública como efeito da importação.
+- **J-12 — Curar a fila:** o administrador filtra candidatos por município e situação, corrige o que falta, rejeita com motivo o que não é ponto de coleta e aprova o restante; cada aprovação cria um ponto sujeito às regras do RF-08.
+- **J-13 — Semear por fonte pública:** o administrador escolhe município ou raio e recebe candidatos do OpenStreetMap com a atribuição ODbL preservada; se a fonte estiver indisponível, o lote registra o aviso e a curadoria do que já chegou continua.
+
+### 14.6 Requisitos funcionais
+
+- **Emenda ao RF-08 — Gerir pontos de coleta (P0):** o parágrafo do RF-08 permanece válido para o ponto criado no formulário. Acrescenta-se que a criação também pode decorrer da aprovação de um candidato de importação (RF-28), com as mesmas validações de município atendido, tipos habilitados, coordenadas, horário no mesmo dia e nome único por organização; a importação em si não cria ponto nem altera os existentes. Aprovação que colida com o índice único de nome por organização do RF-08 devolve 409 e mantém o candidato Pendente, exigindo correção do nome na curadoria (decidido na validação de 2026-12-06, Q4).
+- **Emenda ao RF-23 — Consultar pontos de fontes públicas (P1):** a leitura em tempo real e a degradação continuam como descritas. Acrescenta-se que a semeadura de um recorte do OpenStreetMap produz candidatos de curadoria (RF-28) e não pontos, e que o ponto só passa a existir se for aprovado, quando então é tratado como ponto da organização, com origem e atribuição preservadas.
+- **RF-28 — Importar pontos e curar candidatos (P1):** o administrador importa pontos de duas fontes — planilha municipal em CSV ou XLSX e recorte do OpenStreetMap — e decide, candidato a candidato, se aprova, corrige ou rejeita. A importação nunca cria ponto de coleta: cada linha ou elemento aceito vira um **candidato** em situação Pendente, invisível na consulta pública, em `GET /pontos/opcoes` e em qualquer retirada ou registro de volume. A aprovação valida as mesmas regras de RF-08, CA-03 e RN-08 e só então cria o ponto, com a origem e o identificador da fonte preservados.
+  O candidato registra a fonte, o lote que o originou e o motivo quando rejeitado. Corrigir é ação de curadoria e mantém o candidato Pendente; rejeitar exige motivo. O lote registra arquivo (nome, tamanho e hash), fonte, ator, instante e as contagens de linhas lidas, aceitas, duplicadas e rejeitadas, e não é reeditado. A deduplicação usa raio de 50 m contra os pontos da organização e os candidatos pendentes, por nome normalizado **ou** endereço normalizado, apontando o registro mais próximo; o candidato duplicado não pode ser aprovado enquanto o original estiver Pendente ou o ponto correspondente existir. Aprovação, correção e rejeição são auditadas e não apagam candidato nem lote (RNF-05).
+  Arquivo acima do limite de tamanho é recusado com 413 e planilha ilegível ou fora do formato, com 422; linhas inválidas voltam no relatório do lote sem criar candidato. Tipos de resíduo não reconhecidos no catálogo mantêm o candidato Pendente com `PendenciaDeTipo` verdadeira e nunca criam tipo novo; a pendência é resolvida corrigindo o tipo na curadoria, e o candidato com `PendenciaDeTipo` não pode ser aprovado até a correção (decidido na validação de 2026-12-06, Q5). Pontos de origem pública preservam a atribuição ODbL no registro e não são atualizados automaticamente depois de aprovados; a fonte só é consultada com recorte geográfico e sua indisponibilidade não impede a importação de planilha nem a curadoria dos candidatos já recebidos.
+
+- **RN-14 — Candidato de importação:** o candidato existe apenas na organização que o importou, em situação Pendente, Aprovada ou Rejeitada, e não é um ponto. Um candidato Pendente pode carregar `PendenciaDeTipo` quando um tipo lido não estiver no catálogo habilitado da organização; isso não muda a situação, e o candidato com `PendenciaDeTipo` não pode ser aprovado até a correção. Candidato Pendente ou Rejeitado nunca aparece na consulta pública, em `GET /pontos/opcoes`, em relatórios, em retiradas nem em registros de volume. A aprovação é a única transição que cria ponto, na mesma transação, e exige nome, coordenadas, município atendido, ao menos um tipo habilitado e ao menos um intervalo no mesmo dia; a rejeição exige motivo. Dois registros são duplicados quando a distância entre eles é de até 50 m e o nome normalizado ou o endereço normalizado coincide; o candidato duplicado não pode ser aprovado enquanto o original estiver Pendente ou o ponto correspondente existir. Candidato e lote não são apagados: rejeitar preserva ambos para auditoria, e o mesmo arquivo reenviado não cria candidatos repetidos.
+
+### 14.7 Requisitos não funcionais
+
+- **RNF-12 — Limites e conteúdo da importação (P1):** validar extensão, assinatura, codificação e cabeçalho antes de ler as linhas; limites configuráveis de tamanho de arquivo e de linhas por lote; recusar acima do limite sem processar o restante. Célula com fórmula é tratada como texto e nunca avaliada; nenhum conteúdo de planilha é executado. Erros do arquivo são devolvidos por linha, sem ecoar o conteúdo integral nem dados de outras organizações.
+- **RNF-13 — Privacidade na importação (P1):** planilhas municipais podem trazer colunas não previstas, como CPF, telefone e nome de pessoa. Somente as colunas mapeadas são lidas e persistidas; colunas extras são descartadas sem entrar em log, resposta ou relatório. Candidato e lote não expõem dados pessoais e não são acessíveis a outra organização, mesmo com identificadores conhecidos.
+
+### 14.8 Critérios de aceite
+
+| ID | Requisitos | Cenários verificáveis |
+| --- | --- | --- |
+| CA-17 | RF-28; RN-14; RNF-05 | Planilha com 100 linhas — 95 aceitas, 3 duplicadas e 2 com tipo não reconhecido — gera 97 candidatos Pendentes (as 95 aceitas mais as 2 com `PendenciaDeTipo`) e 3 candidatos marcados como duplicados; nenhum ponto é criado e a consulta pública não muda; aprovar candidato sem horário é rejeitado; aprovar candidato com `PendenciaDeTipo` é rejeitado; aprovar candidato completo cria um único ponto e ele aparece na consulta pública; aprovar duas vezes o mesmo candidato não cria dois pontos; rejeitar sem motivo é rejeitado; rejeitar preserva lote, candidato, ator, instante e motivo. |
+| CA-18 | RF-28; RN-14 | Reenviar o mesmo arquivo não duplica candidatos; candidato marcado como duplicado não é aprovado enquanto o original estiver Pendente ou o ponto correspondente existir; ponto cadastrado a menos de 50 m com o mesmo nome normalizado torna o candidato duplicado; corrigir o candidato não muda a situação Pendente; semeadura por fonte pública indisponível registra aviso no lote e não cria ponto nem candidato parcial. |
+| CA-19 | RF-28; RNF-12; RNF-13 | Arquivo acima do limite recebe 413 e não é processado; planilha ilegível recebe 422; célula com fórmula é lida como texto e não é avaliada; coluna de CPF ou telefone não aparece em resposta, relatório ou log; candidato e lote da organização A não são lidos, corrigidos nem aprovados pela organização B, mesmo com identificadores conhecidos. |
+
+Os cenários acima são critérios de aceitação da revisão, não evidência de execução.
+
+### 14.9 Dados e integrações
+
+Não há entidade nova no catálogo público. O `PontoDeColeta` ganha a origem (cadastro manual, planilha ou fonte pública) e a referência ao lote que o originou, mantendo o status do RF-08. Duas entidades novas, ambas da organização e invisíveis ao público, sustentam a curadoria: o **lote de importação** (fonte, nome, tamanho e hash do arquivo, ator, instante e contagens; imutável) e o **candidato de importação** (lote, origem e identificador na fonte, campos lidos, situação Pendente, Aprovada ou Rejeitada, `PendenciaDeTipo`, motivo, ponto criado na aprovação e vínculo com o registro que o tornou duplicado). A aprovação, a correção e a rejeição geram histórico append-only e auditoria.
+
+A dependência externa continua sendo apenas a leitura do OpenStreetMap já autorizada em RF-23 e no DT-35, agora com um modo semeadura opcional e desligado por padrão. Nenhum dado pessoal é importado, e a planilha é descartada após o processamento; o lote guarda o hash, não o arquivo.
+
+### 14.10 Riscos, premissas e dependências
+
+| Tema | Impacto / ação |
+| --- | --- |
+| Qualidade dos dados importados | Planilhas municipais trazem endereço sem coordenada, nome repetido e tipos escritos de formas diferentes; aprovar em massa publicaria pontos errados. Mitigação: candidato separado do ponto, validação de RF-08 na aprovação, deduplicação e relatório por linha; curadoria é decisão explícita, nunca automática. |
+| Licença ODbL dos pontos de origem pública | Persistir dados derivados do OpenStreetMap pode trazer obrigações de atribuição e de compartilhamento da base; não há análise feita. Mitigação: atribuição gravada por candidato e por ponto, uso restrito à semeadura com curadoria e revisão registrada em 14.11 antes de produção. |
+| Carga de trabalho da curadoria | A fila pode crescer mais rápido do que a capacidade de revisão e travar a implantação. Mitigação: filtro por município e situação, correção em lote apenas do que é repetitivo e relatório do lote para priorizar; medir no primeiro uso real. |
+| Planilha com dado pessoal | Secretarias frequentemente incluem nome, telefone ou CPF do responsável pelo ponto. Mitigação: apenas colunas mapeadas são lidas (RNF-13), descarte do arquivo após o processamento e proibição de PII em candidato, log e resposta. |
+| Expectativa de base completa | A importação não garante cobertura; a cidade pode continuar com lacunas. Mitigação: exibir o que veio da fonte e o que foi rejeitado no relatório, sem prometer cobertura total. |
+
+Premissas desta revisão: o administrador da organização é quem responde pela curadoria; o Operador permanece sem gestão de pontos; nenhum ponto é publicado sem aprovação humana; a fonte pública continua opcional e desligada por padrão.
+
+### 14.11 Questões em aberto e handoff para TDD
+
+- Pendências não bloqueantes para o desenho: mapeamento entre os tipos das planilhas municipais e o catálogo da plataforma, e formato de planilha aceito por prefeitura real. **A definir** com o solicitante e uma organização parceira.
+- Pendência bloqueante para produção: licença ODbL dos pontos de origem pública e forma de atribuição, a revisar com apoio jurídico antes do piloto.
+- Handoff: o escopo validado deve cobrir RF-28, a emenda a RF-08 e a RF-23, RN-14, RNF-12, RNF-13 e CA-17 a CA-19; destino padrão `docs/tdd.md`.
+- Decisões técnicas a entrevistar no TDD: modelo de candidato separado do ponto, biblioteca de leitura de planilha, deduplicação e seus parâmetros, idempotência do lote, transação de aprovação, reuso da porta de fonte pública e limites de configuração.
+- Estado do handoff: **validado em 2026-12-06** pela ferramenta `question` (9 perguntas, opção recomendada em todas); handoff liberado para o TDD. Aprovador e método: solicitante, aprovação registrada pela ferramenta `question` em 2026-12-06.
+- Decisões técnicas entrevistadas no TDD (modelo de candidato separado do ponto, biblioteca de leitura de planilha, deduplicação e seus parâmetros, idempotência do lote, transação de aprovação, reuso da porta de fonte pública, limites de configuração) ficam definidas em DT-43 e DT-44 e confirmadas na validação de 2026-12-06.

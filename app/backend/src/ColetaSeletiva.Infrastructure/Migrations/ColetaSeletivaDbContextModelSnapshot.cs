@@ -340,6 +340,71 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.ToTable("JanelaRetirada", (string)null);
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.LoteImportacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AtorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Avisos")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("CandidatosCriados")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ComPendenciaDeTipo")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CriadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Duplicados")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Fonte")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("TamanhoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TotalLinhas")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtorUsuarioId");
+
+                    b.HasIndex("OrganizacaoId", "Hash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LoteImportacao_OrganizacaoId_Hash");
+
+                    b.ToTable("LoteImportacao", (string)null);
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.Municipio", b =>
                 {
                     b.Property<int>("Id")
@@ -557,6 +622,9 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("geography");
 
+                    b.Property<Guid?>("LoteImportacaoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("MunicipioId")
                         .HasColumnType("int");
 
@@ -576,6 +644,11 @@ namespace ColetaSeletiva.Infrastructure.Migrations
 
                     b.Property<Guid>("OrganizacaoId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OrigemTipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -641,6 +714,104 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasDatabaseName("IX_PontoHorario_OrganizacaoId_PontoColetaId");
 
                     b.ToTable("PontoHorario", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.PontoImportado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AtualizadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CriadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("DuplicadoDeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Endereco")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("EnderecoNormalizado")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Fonte")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("HorariosLidos")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("IdentificadorNaFonte")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<Guid>("LoteImportacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("NomeNormalizado")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("PendenciaDeTipo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("PontoDeColetaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TiposLidos")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Id")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PontoImportado_Id");
+
+                    b.HasIndex("LoteImportacaoId");
+
+                    b.HasIndex("OrganizacaoId", "LoteImportacaoId")
+                        .HasDatabaseName("IX_PontoImportado_OrganizacaoId_LoteImportacaoId");
+
+                    b.HasIndex("OrganizacaoId", "PontoDeColetaId");
+
+                    b.ToTable("PontoImportado", (string)null);
                 });
 
             modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.PontoTipo", b =>
@@ -1307,6 +1478,20 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.LoteImportacao", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AtorUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.Notificacao", b =>
                 {
                     b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
@@ -1375,6 +1560,27 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasPrincipalKey("OrganizacaoId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.PontoImportado", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.LoteImportacao", null)
+                        .WithMany()
+                        .HasForeignKey("LoteImportacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.PontoDeColeta", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId", "PontoDeColetaId")
+                        .HasPrincipalKey("OrganizacaoId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.PontoTipo", b =>

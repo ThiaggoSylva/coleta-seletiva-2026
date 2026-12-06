@@ -43,6 +43,10 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
 
     public DbSet<PontoDeColeta> PontosDeColeta => Set<PontoDeColeta>();
 
+    public DbSet<LoteImportacao> LotesImportacao => Set<LoteImportacao>();
+
+    public DbSet<PontoImportado> PontosImportados => Set<PontoImportado>();
+
     public DbSet<PontoHorario> PontoHorarios => Set<PontoHorario>();
 
     public DbSet<PontoTipo> PontoTipos => Set<PontoTipo>();
@@ -170,6 +174,20 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
                 && !_tenantContext.EhCidadao
                 && _tenantContext.OrganizacaoId != null
                 && tipo.OrganizacaoId == _tenantContext.OrganizacaoId));
+
+        builder.Entity<LoteImportacao>().HasQueryFilter(lote =>
+            !_tenantContext.Autenticado
+            || (_tenantContext.EscopoValido
+                && !_tenantContext.EhCidadao
+                && _tenantContext.OrganizacaoId != null
+                && lote.OrganizacaoId == _tenantContext.OrganizacaoId));
+
+        builder.Entity<PontoImportado>().HasQueryFilter(candidato =>
+            !_tenantContext.Autenticado
+            || (_tenantContext.EscopoValido
+                && !_tenantContext.EhCidadao
+                && _tenantContext.OrganizacaoId != null
+                && candidato.OrganizacaoId == _tenantContext.OrganizacaoId));
 
         builder.Entity<DisponibilidadeDeRetirada>().HasQueryFilter(disponibilidade =>
             !_tenantContext.Autenticado

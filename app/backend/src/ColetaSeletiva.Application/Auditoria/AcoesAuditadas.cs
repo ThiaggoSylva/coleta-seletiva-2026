@@ -20,6 +20,9 @@ public static class AcoesAuditadas
     public const string PontoEditado = "ponto.editado";
     public const string PontoStatusAlterado = "ponto.status.alterado";
     public const string PontoRetirado = "ponto.retirado";
+    public const string CandidatoAprovado = "candidato.aprovado";
+    public const string CandidatoCorrigido = "candidato.corrigido";
+    public const string CandidatoRejeitado = "candidato.rejeitado";
     public const string DisponibilidadeDefinida = "retirada.disponibilidade.definida";
     public const string DataBloqueada = "retirada.data.bloqueada";
     public const string DataDesbloqueada = "retirada.data.desbloqueada";

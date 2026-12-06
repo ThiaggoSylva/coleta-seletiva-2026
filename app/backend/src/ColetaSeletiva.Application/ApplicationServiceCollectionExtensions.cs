@@ -45,6 +45,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<DefinirTiposHabilitadosHandler>();
         services.AddScoped<DefinirPublicacaoHandler>();
         services.AddScoped<CriarPontoHandler>();
+        services.AddScoped<SemearPontosPublicosHandler>();
+        services.AddScoped<AprovarCandidatoHandler>();
+        services.AddScoped<CorrigirCandidatoHandler>();
+        services.AddScoped<RejeitarCandidatoHandler>();
         services.AddScoped<AtualizarPontoHandler>();
         services.AddScoped<AlterarStatusPontoHandler>();
         services.AddScoped<RetirarPontoHandler>();

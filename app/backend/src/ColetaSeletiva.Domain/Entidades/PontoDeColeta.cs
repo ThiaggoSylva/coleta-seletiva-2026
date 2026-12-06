@@ -81,6 +81,12 @@ public sealed class PontoDeColeta : IEntidadeDaOrganizacao
 
     public StatusPonto Status { get; private set; }
 
+    /// <summary>Origem do ponto (cadastro manual, planilha ou fonte pública) — DT-43.</summary>
+    public OrigemTipo OrigemTipo { get; private set; }
+
+    /// <summary>Lote de importação que originou o ponto, quando aplicável — DT-43.</summary>
+    public Guid? LoteImportacaoId { get; private set; }
+
     public DateTimeOffset? ExcluidoEmUtc { get; private set; }
 
     public DateTimeOffset CriadoEmUtc { get; private set; }
@@ -130,12 +136,16 @@ public sealed class PontoDeColeta : IEntidadeDaOrganizacao
         StatusPonto status,
         IReadOnlyCollection<HorarioDeFuncionamento> horarios,
         IReadOnlyCollection<Guid> tiposResiduoIds,
-        DateTimeOffset agora)
+        DateTimeOffset agora,
+        OrigemTipo origemTipo = OrigemTipo.Manual,
+        Guid? loteImportacaoId = null)
     {
         var ponto = new PontoDeColeta
         {
             Id = Guid.NewGuid(),
             CriadoEmUtc = agora.ToUniversalTime(),
+            OrigemTipo = origemTipo,
+            LoteImportacaoId = loteImportacaoId,
         };
 
         ponto.Aplicar(
