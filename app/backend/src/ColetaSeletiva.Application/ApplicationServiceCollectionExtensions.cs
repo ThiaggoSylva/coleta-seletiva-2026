@@ -77,6 +77,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ListarVolumesHandler>();
         services.AddScoped<RegistrarRecebimentoHandler>();
         services.AddScoped<AjustarVolumeHandler>();
+        services.AddScoped<ObterExtratoDePontosHandler>();
+        services.AddScoped<ObterLancamentoDoExtratoHandler>();
+        services.AddScoped<ListarFatoresDePontosHandler>();
+        services.AddScoped<DefinirFatoresDePontosHandler>();
         services.AddScoped<ObterResumoDoPainelHandler>();
         services.AddScoped<ObterSerieDoPainelHandler>();
         services.AddScoped<ExportarVolumesCsvHandler>();

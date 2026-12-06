@@ -1,6 +1,7 @@
 using System.Text;
 using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.ConsultaPublica;
+using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Infrastructure.Seguranca;
 
 namespace ColetaSeletiva.Api.Configuration;
@@ -17,6 +18,7 @@ public static class StartupConfiguration
     private const string JwtSectionName = "Jwt";
     private const string LimitesDeTaxaSectionName = "LimitesDeTaxa";
     private const string FontesPublicasSectionName = "FontesPublicas:Pontos";
+    private const string NiveisSectionName = "Pontos:Niveis";
 
     public static void Validate(IConfiguration configuration)
     {
@@ -32,6 +34,10 @@ public static class StartupConfiguration
         ValidateOrigemPermitida(configuration);
         _ = CriarConfiguracaoDeLimitesDeTaxa(configuration);
         _ = CriarOpcoesDaFontePublica(configuration);
+
+        // Faixa inválida impede a inicialização e nenhuma faixa inconsistente é gravada
+        // (RF-07; RN-04; DT-46).
+        _ = CriarConfiguracaoDeNiveis(configuration);
     }
 
     public static JwtSettings CriarJwtSettings(IConfiguration configuration)
@@ -102,6 +108,28 @@ public static class StartupConfiguration
                 "MinutosDeCacheDoMunicipio",
                 padrao.MinutosDeCacheDoMunicipio),
             MaximoDePontos: secao.GetValue("MaximoDePontos", padrao.MaximoDePontos));
+    }
+
+    /// <summary>
+    /// Lê as faixas de nível semeadas pela plataforma. A lista vazia é válida e significa
+    /// que nenhuma faixa é semeada; os valores nunca ficam fixos no código (RF-07; DT-46).
+    /// </summary>
+    public static ConfiguracaoDeNiveis CriarConfiguracaoDeNiveis(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var faixas = configuration
+            .GetSection(NiveisSectionName)
+            .GetChildren()
+            .Select(filho => new FaixaDeNivelConfigurada(
+                Nome: filho["Nome"]?.Trim() ?? string.Empty,
+                PontosMinimos: filho.GetValue("PontosMinimos", -1)))
+            .ToList();
+
+        var configuracao = new ConfiguracaoDeNiveis(faixas);
+        configuracao.Validar();
+
+        return configuracao;
     }
 
     public static ConfiguracaoDeLimitesDeTaxa CriarConfiguracaoDeLimitesDeTaxa(

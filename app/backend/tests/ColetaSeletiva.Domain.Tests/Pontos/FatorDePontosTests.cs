@@ -53,6 +53,40 @@ public sealed class FatorDePontosTests
     }
 
     [TestMethod]
+    public void Encerrar_mantem_o_fator_e_limita_a_vigencia()
+    {
+        var fator = FatorDePontos.Criar(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            2m,
+            new DateOnly(2026, 1, 1),
+            null,
+            Agora);
+
+        fator.Encerrar(new DateOnly(2026, 5, 31));
+
+        Assert.AreEqual(2m, fator.Fator);
+        Assert.AreEqual(new DateOnly(2026, 5, 31), fator.VigenteAte);
+        Assert.IsTrue(fator.VigenteEm(new DateOnly(2026, 5, 31)));
+        Assert.IsFalse(fator.VigenteEm(new DateOnly(2026, 6, 1)));
+    }
+
+    [TestMethod]
+    public void Encerrar_antes_do_inicio_e_recusado()
+    {
+        var fator = FatorDePontos.Criar(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            2m,
+            new DateOnly(2026, 1, 1),
+            null,
+            Agora);
+
+        Assert.ThrowsExactly<ArgumentException>(
+            () => fator.Encerrar(new DateOnly(2025, 12, 31)));
+    }
+
+    [TestMethod]
     public void Fim_anterior_ao_inicio_e_recusado()
     {
         Assert.ThrowsExactly<ArgumentException>(

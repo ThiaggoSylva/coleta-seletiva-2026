@@ -58,4 +58,31 @@ public sealed class FaixaDeNivel
 
         return new FaixaDeNivel(Guid.NewGuid(), nomeNormalizado, pontosMinimos, ordem);
     }
+
+    /// <summary>
+    /// Reaplica a configuração semeada sem trocar o identificador da faixa (RF-07; DT-46).
+    /// </summary>
+    public void Atualizar(string nome, int pontosMinimos)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        var nomeNormalizado = nome.Trim();
+
+        if (nomeNormalizado.Length > NomeMaxLength)
+        {
+            throw new ArgumentException(
+                $"O nome da faixa deve ter no máximo {NomeMaxLength} caracteres.",
+                nameof(nome));
+        }
+
+        if (pontosMinimos < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(pontosMinimos),
+                pontosMinimos,
+                "Os pontos mínimos não podem ser negativos.");
+        }
+
+        Nome = nomeNormalizado;
+        PontosMinimos = pontosMinimos;
+    }
 }

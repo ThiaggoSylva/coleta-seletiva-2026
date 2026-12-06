@@ -35,4 +35,5 @@ public static class AcoesAuditadas
     public const string RetiradaNaoRealizada = "retirada.nao.realizada";
     public const string VolumeRegistrado = "volume.registrado";
     public const string VolumeAjustado = "volume.ajustado";
+    public const string FatoresDePontosAtualizados = "organizacao.fatores-pontos.atualizados";
 }

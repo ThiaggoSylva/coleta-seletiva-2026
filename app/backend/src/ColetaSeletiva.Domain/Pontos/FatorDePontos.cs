@@ -118,4 +118,25 @@ public sealed class FatorDePontos : IEntidadeDaOrganizacao
 
     public bool VigenteEm(DateOnly data) =>
         data >= VigenteDe && (VigenteAte is null || data <= VigenteAte);
+
+    /// <summary>
+    /// Encerra a vigência sem alterar o fator já usado em lançamentos (RF-04; DT-45).
+    /// A substituição é feita criando um novo fator a partir da data seguinte.
+    /// </summary>
+    public void Encerrar(DateOnly vigenteAte)
+    {
+        if (vigenteAte < VigenteDe)
+        {
+            throw new ArgumentException(
+                "O fim da vigência não pode ser anterior ao início.",
+                nameof(vigenteAte));
+        }
+
+        if (VigenteAte == vigenteAte)
+        {
+            return;
+        }
+
+        VigenteAte = vigenteAte;
+    }
 }

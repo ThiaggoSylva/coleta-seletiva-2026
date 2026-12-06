@@ -18,6 +18,8 @@ public sealed class PontosController : ControllerBase
     private readonly AtualizarPontoHandler _atualizar;
     private readonly AlterarStatusPontoHandler _alterarStatus;
     private readonly RetirarPontoHandler _retirar;
+    private readonly ObterExtratoDePontosHandler _extrato;
+    private readonly ObterLancamentoDoExtratoHandler _lancamentoDoExtrato;
 
     public PontosController(
         ListarPontosHandler listar,
@@ -26,7 +28,9 @@ public sealed class PontosController : ControllerBase
         CriarPontoHandler criar,
         AtualizarPontoHandler atualizar,
         AlterarStatusPontoHandler alterarStatus,
-        RetirarPontoHandler retirar)
+        RetirarPontoHandler retirar,
+        ObterExtratoDePontosHandler extrato,
+        ObterLancamentoDoExtratoHandler lancamentoDoExtrato)
     {
         _listar = listar;
         _obter = obter;
@@ -35,6 +39,47 @@ public sealed class PontosController : ControllerBase
         _atualizar = atualizar;
         _alterarStatus = alterarStatus;
         _retirar = retirar;
+        _extrato = extrato;
+        _lancamentoDoExtrato = lancamentoDoExtrato;
+    }
+
+    /// <summary>Extrato paginado do próprio cidadão, com saldo e nível (RF-07; DT-46).</summary>
+    [HttpGet("extrato")]
+    [Authorize(Policy = PoliticasDeAcesso.SomenteCidadao)]
+    [ProducesResponseType<ExtratoDePontosResposta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ObterExtrato(
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanhoPagina = ObterExtratoDePontosHandler.TamanhoPadraoDaPagina,
+        CancellationToken cancellationToken = default)
+    {
+        var resultado = await _extrato.ExecutarAsync(pagina, tamanhoPagina, cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
+    }
+
+    /// <summary>Lançamento do próprio extrato; de outro cidadão responde 404 (RF-07; RNF-04).</summary>
+    [HttpGet("extrato/{lancamentoId:guid}")]
+    [Authorize(Policy = PoliticasDeAcesso.SomenteCidadao)]
+    [ProducesResponseType<LancamentoDoExtratoResposta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterLancamentoDoExtrato(
+        Guid lancamentoId,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _lancamentoDoExtrato.ExecutarAsync(
+            lancamentoId,
+            cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
     }
 
     [HttpGet]
