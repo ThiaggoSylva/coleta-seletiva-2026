@@ -441,7 +441,7 @@ public sealed class FotosDoPontoApiTests
         var terceiro = await EnviarFotoAsync(cliente, tokenAdmin, _pontoLimitesId, CriarJpeg(340, 340));
         Assert.AreEqual(HttpStatusCode.Conflict, terceiro.StatusCode);
         using var corpo = JsonDocument.Parse(await terceiro.Content.ReadAsStringAsync());
-        Assert.AreEqual("limite_de_fotos_por_ponto", corpo.RootElement.GetProperty("code").GetString());
+        Assert.AreEqual("limite_de_fotos", corpo.RootElement.GetProperty("code").GetString());
     }
 
     [TestMethod]
