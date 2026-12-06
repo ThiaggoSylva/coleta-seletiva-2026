@@ -1,6 +1,6 @@
 # TDD — Plataforma Web de Coleta Seletiva e Pontos de Descarte
 
-- **Status:** v1 validada para SDD em 2026-11-10; **v1.1 e v2 validadas para SDD em 2026-11-14**, com aprovação explícita do documento completo. **Revisão de 2026-11-16:** acrescenta DT-35 (pontos de fontes públicas), validada pela ferramenta `question`. **Revisão de 2026-11-19:** acrescenta a seção 12 (placeholders de roadmap, DT-36 a DT-42), validada pela mesma ferramenta. **Execução de 2026-12-04:** F7 implementada conforme DT-24, com MailKit 5.0.0 (a 4.14.1 foi rejeitada por vulnerabilidade conhecida em MailKit/MimeKit) e remoção do placeholder `preferencias-email`.
+- **Status:** v1 validada para SDD em 2026-11-10; **v1.1 e v2 validadas para SDD em 2026-11-14**, com aprovação explícita do documento completo. **Revisão de 2026-11-16:** acrescenta DT-35 (pontos de fontes públicas), validada pela ferramenta `question`. **Revisão de 2026-11-19:** acrescenta a seção 12 (placeholders de roadmap, DT-36 a DT-42), validada pela mesma ferramenta. **Execução de 2026-12-04:** F7 implementada conforme DT-24, com MailKit 5.0.0 (a 4.14.1 foi rejeitada por vulnerabilidade conhecida em MailKit/MimeKit) e remoção do placeholder `preferencias-email`. **Revisão de 2026-12-06:** acrescenta a seção 13 (importação e curadoria de pontos, DT-43 e DT-44), a regra RN-14 e a fase F13; pendente de validação pela ferramenta `question`.
 - **Data:** 2026-11-10 (v1, rascunho original de 2026-11-09); revisão de 2026-11-14 (v1.1 e v2).
 - **Escopo:** desenho da v1, v1.1 e v2 do produto, sem implementação, instalações, provisionamento, commits ou PR.
 - **Fonte de produto:** [docs/prd.md](prd.md) (v1, validado para TDD em 2026-11-10) e [docs/prd-desafios.md](prd-desafios.md) (v1.1 e v2, validado para TDD em 2026-11-14). Na v1: RF-01–RF-22, RNF-01–RNF-08, RN-01–RN-12, J-01–J-06 e CA-01–CA-12. Nos desafios: RF-01–RF-22, RNF-01–RNF-08, RN-01–RN-10, J-01–J-07 e CA-01–CA-12. Como os IDs locais se repetem entre os dois PRDs, este documento qualifica a origem (`docs/prd-desafios.md:RF-01`, por exemplo).
@@ -28,7 +28,7 @@ Confirmadas na entrevista técnica de 2026-11-10:
 
 - Todo o escopo P0 integra a v1; P1 também pertence à v1, mas é entregue por último (fase F5).
 - Desenvolvimento local primeiro; produção e hospedagem são gates posteriores.
-- Fuso por organização, padrão `America/Sao_Paulo`; sem integração externa de negócio, exceto a leitura somente leitura de pontos públicos do OpenStreetMap (DT-35).
+- Fuso por organização, padrão `America/Sao_Paulo`; sem integração externa de negócio, exceto a leitura somente leitura de pontos públicos do OpenStreetMap (DT-35) e a importação de recortes dessa fonte para a fila de curadoria, nunca para a tabela de pontos (DT-35, DT-43).
 - O roadmap F0–F6 foi mantido para a v1, com P0 em F4, P1 e piloto em F5 e produção em F6.
 
 Confirmadas na entrevista técnica de 2026-11-14 (v1.1 e v2):
@@ -44,7 +44,7 @@ O desenho cobre a v1 (F0–F6) e as evoluções v1.1/v2 (F7–F10): e-mail trans
 
 Ficam fora do desenho: resgate de pontos por dinheiro, descontos ou prêmios; ranking público com nome real; SMS e aplicativos de mensagem; aplicativo nativo de loja; otimização exata de rotas ou roteirização com trânsito em tempo real; emissão de certificados ou manifestos de destinação; integrações municipais; marketplace de materiais; pagamentos; geocodificação de endereços; conversão de unidades; recuperação de senha por e-mail.
 
-A leitura de pontos do OpenStreetMap (DT-35) é somente leitura, opcional por configuração e nunca substitui o cadastro das organizações. Importar pontos externos para o banco, permitir sua edição ou usá-los em retiradas e volumes permanece fora do escopo.
+A leitura de pontos do OpenStreetMap (DT-35) é somente leitura, opcional por configuração e nunca substitui o cadastro das organizações. Importar ponto externo diretamente para a tabela de pontos, editá-lo fora da curadoria ou usá-lo em retiradas e volumes permanece fora do escopo. A revisão de 2026-12-06 acrescenta a fila de candidatos: planilha municipal e recorte de fonte pública produzem candidatos invisíveis ao público, e somente a aprovação do Administrador cria um ponto, sujeito a RF-08 e CA-03 (DT-43).
 Nenhuma meta de carga, latência, disponibilidade, cobertura percentual, RPO ou RTO foi aprovada. Não se afirma conformidade legal, acessibilidade certificada nem prontidão operacional. Valores de fatores de impacto não são definidos neste documento; apenas o mecanismo versionado e a exigência de fonte validada.
 
 ## 2. Decisões técnicas centralizadas
@@ -87,7 +87,7 @@ Todas as decisões abaixo estão **Confirmadas** pelas entrevistas técnicas de 
 | DT-32 | Verificação de organizações com estados Não verificada, Em análise, Verificada e Rejeitada; motivo obrigatório em rejeição/revogação, histórico append-only e auditoria; selo e prioridade na listagem pública | Confirmada (2026-11-14). Atende RF-21, RF-22 e RN-10. Alternativa: verificação automática, sem base de confiança suficiente | Organizações não verificadas continuam consultáveis e identificadas; rejeição e revogação exigem motivo; estado nunca é apagado |
 | DT-33 | Deploy de produção no MonsterASP.NET: API .NET publicada com o build Angular em `wwwroot`, fallback de SPA excluindo `/api`, `/health` e `/swagger`, SQL Server do provedor, migrations por script idempotente com credencial de schema e segredos em variáveis do painel | Confirmada (2026-11-14). Mantém a mesma origem exigida por DT-05/DT-20 e evita proxy adicional. Alternativa: site IIS separado com proxy, mais peças e mesma origem a manter | Publicação por Web Deploy ou ZIP; rollback por pacote anterior e migrations compatíveis; banco do provedor é SQL Server 2025 e a compatibilidade será ensaiada antes do rollout |
 | DT-34 | Código pessoal do cidadão opaco, em Crockford Base32 com dígito verificador, gerado pelo servidor, único e sem dados pessoais; QR Code renderizado no cliente; consulta pelo Operador com limite de taxa e sem expor o cadastro | Confirmada (2026-11-14). Atende RF-06 (P1) e RNF-02. Alternativa: usar e-mail ou CPF, recusada por privacidade | Regenerar invalida o código anterior; código nunca é usado como autenticação; leitura por câmera é conveniência e exige confirmação do operador |
-| DT-35 | Pontos de fontes públicas: porta `IFontePublicaDePontos` na Application, adaptador `OverpassFontePublicaDePontos` na Infrastructure lendo `amenity=recycling` do OpenStreetMap via Overpass, Nominatim apenas para resolver o município em caixa geográfica, mescla na consulta pública antes da paginação, cache em memória, timeout curto, deduplicação por nome e proximidade, atribuição ODbL e degradação para apenas os pontos cadastrados | Confirmada (2026-11-16). Atende RF-23 e mantém RF-09. Alternativa: dataset municipal por cidade, com cobertura limitada; ou importar para o banco, que voltaria a depender de dados criados no banco | Nenhum ponto externo é persistido, editável ou usado em retiradas; a fonte só é consultada com recorte geográfico; indisponibilidade vira aviso, nunca erro da consulta |
+| DT-35 | Pontos de fontes públicas: porta `IFontePublicaDePontos` na Application, adaptador `OverpassFontePublicaDePontos` na Infrastructure lendo `amenity=recycling` do OpenStreetMap via Overpass, Nominatim apenas para resolver o município em caixa geográfica, mescla na consulta pública antes da paginação, cache em memória, timeout curto, deduplicação por nome e proximidade, atribuição ODbL e degradação para apenas os pontos cadastrados. Emenda de 2026-12-06: a mesma porta serve à semeadura opcional da fila de curadoria (DT-43), habilitada por configuração e limitada a candidatos, nunca a pontos; o modo de leitura em tempo real continua o padrão | Confirmada (2026-11-16). Atende RF-23 e mantém RF-09. Alternativa: importar direto para `PontoDeColeta`, recusada porque mistura dado de terceiro não curado ao catálogo e permitiria ponto incompleto no ar; alternativa: dataset municipal por cidade, com cobertura limitada; a semeadura adotada grava candidato, não ponto | Nenhum ponto externo é persistido como ponto, editável fora da curadoria ou usado em retiradas; candidatos de origem pública existem apenas na fila de curadoria (DT-43), invisíveis ao público e com atribuição ODbL no registro; a fonte só é consultada com recorte geográfico; indisponibilidade vira aviso, nunca erro da consulta |
 
 ### 2.1 Registro da entrevista técnica
 
@@ -423,6 +423,7 @@ Serviços puros de domínio implementam as regras; somente o servidor é autorid
 | RN-10 | Contagem de Solicitada e Agendada por cidadão e organização dentro da mesma transação da criação |
 | RN-11 | Projeções distintas por papel: a organização vê o snapshot do cidadão apenas das solicitações de sua responsabilidade e somente em Solicitada ou Agendada; após estado final, a projeção omite ou mascara nome, telefone e endereço, preservando histórico operacional e volumes; o cidadão vê os próprios dados em qualquer estado; público e CSV nunca veem PII |
 | RN-12 | Bloquear data preserva solicitações em Solicitada ou Agendada e impede apenas novas; despublicar remove a visibilidade pública sem cancelar solicitações existentes; histórico e compromissos permanecem |
+| RN-14 | Candidato de importação: existe apenas na organização que o importou, em situação Pendente, Aprovada ou Rejeitada, e não é ponto. Um candidato Pendente pode carregar `PendenciaDeTipo` quando um tipo lido não estiver no catálogo habilitado da organização; isso não muda a situação e bloqueia a aprovação até a correção. Pendente e Rejeitado ficam fora da consulta pública, de `/pontos/opcoes`, de relatórios, de retiradas e de volumes. A aprovação é a única transição que cria ponto, na mesma transação, com as validações de RF-08, incluindo o índice único de nome por organização. Duplicidade quando a distância é de até 50 m somados a `ToleranciaMetros` e o nome normalizado ou o endereço normalizado coincide; o duplicado não é aprovado enquanto o original estiver Pendente ou o ponto correspondente existir. Rejeição exige motivo e nada é apagado |
 
 #### Regras das evoluções (v1.1 e v2)
 
@@ -766,6 +767,7 @@ Sem datas, duração ou equipe presumidas. O roadmap F0–F6 foi confirmado em 2
 | F9 — Coletor, rotas e offline | Papel Coletor, PWA instalável, IndexedDB cifrado, montagem e estados de rota, ordem por proximidade, execução offline e sincronização idempotente com conflitos. RF-11–16; RN-05–08; RNF-05, RNF-06, RNF-08; DT-27–DT-29 | F8. `docs/prd-desafios.md:CA-06`, `CA-07`, `CA-11` passam; reenvio não duplica; conflito é preservado; logout apaga dados locais; coletor só vê a própria rota |
 | F10 — Impacto, verificação e plataforma | Administrador da plataforma, fatores de impacto versionados, estimativa e transparência pública, verificação de organizações com selo e prioridade, auditoria e testes por papel. RF-17–22; RN-09–10; RNF-06, RNF-07; DT-30–DT-32 | F9. `docs/prd-desafios.md:CA-08`–`CA-10` e `CA-12` passam; fonte e versão obrigatórias; administrador da plataforma sem PII; deploy de v2 no MonsterASP.NET conforme DT-33, com autorização |
 | F11 — Pontos de fontes públicas | Leitura de pontos reais do OpenStreetMap na consulta pública, com atribuição, cache, deduplicação e degradação para apenas os pontos cadastrados. RF-23; RNF-02, RNF-04; DT-35 | F2 (a consulta pública já existe) e revisão de 2026-11-16 aprovada pela `question`. RF-23 verificado; fonte indisponível não quebra a busca; nenhum ponto externo é persistido ou exposto com PII |
+| F13 — Importação e curadoria de pontos | Lote imutável, candidatos de planilha CSV/XLSX e de recorte do OpenStreetMap, deduplicação, aprovação com validação de RF-08, rejeição com motivo, auditoria e semeadura opcional por fonte pública. RF-28, RF-08 (validado na aprovação), RF-23 (semeadura), RN-14; RNF-12, RNF-13; DT-43, DT-44 | F2 e F11 presentes na `main` (F11 tem código e testes de Overpass, mas a mudança SDD ainda não está arquivada — confirmar antes de tratar o pré-requisito como cumprido); PRD seção 14 validada; specs SDD revisadas e aprovadas antes de código. CA-17–CA-19 executados e registrados no PR; nenhum ponto criado sem aprovação; nenhum candidato na consulta pública; reenvio do mesmo arquivo não duplica candidatos |
 
 PRs de implementação devem ser pequenos e coesos, usar o template do repositório e citar RF, RNF, DT, fase e tarefas SDD reais. Nenhum subconjunto de F1 a F3 pode ser anunciado como v1 pronta, e nenhuma fase F7–F10 pode ser anunciada como evolução concluída sem os critérios de aceite do PRD de desafios verificados.
 
@@ -815,6 +817,7 @@ O PRD da v1 está validado para TDD em 2026-11-10 e este TDD está validado para
 | RNF-01–03 | Autorização, privacidade, locks e idempotência | DT-05–07, DT-10–11 | CA-01, CA-04, CA-07, CA-11 | F1–F5 |
 | RNF-04 | Frontend acessível, mapa e lista | DT-01–02 | CA-12 | F2–F5 |
 | RF-23; RNF-02 | Pontos de fontes públicas, atribuição e degradação | DT-35 | RF-09 ampliado | F11 |
+| RF-28; RN-14; RNF-12–13 | Importação de planilha, fila de curadoria e semeadura por fonte pública | DT-35 (emendado), DT-43, DT-44 | CA-17–CA-19 | F13 |
 | RNF-05 | Auditoria transacional | DT-08, DT-18 | CA-11 | F1–F5 |
 | RNF-06, RNF-08 | Medição, limites de taxa, proteção do CSV | DT-13, DT-16, DT-18 | CA-10, CA-12 | F1, F5–F6 |
 | Transversal de entrega | Estrutura, execução local, CI, segredos e backup/restore | DT-19–DT-23 | Verificações de build, restore e operação | F0–F6 |
@@ -960,3 +963,86 @@ A publicação continua manual no MonsterASP.NET (DT-21/DT-33), pelo pacote já 
 - Decisões entrevistadas nesta revisão: DT-36 a DT-42, todas confirmadas pela ferramenta `question` em 2026-11-19.
 - Próximo passo quando validado: criar a mudança SDD no OpenSpec (por exemplo `/opsx-propose f12-placeholders-roadmap`), revisar e aprovar proposal/specs/design/tasks antes de implementar em `app/`.
 - Este rascunho não autoriza implementação, merge nem deploy; a publicação permanece gate manual após o merge na `main`.
+
+## 13. Importação e curadoria de pontos — revisão de 2026-12-06
+
+- **Status:** Confirmada em 2026-12-06 pela ferramenta `question` (9 perguntas, opção recomendada em todas), com as correções factuais aplicadas (entidades em `Domain/Entidades`, sem `HistoricoPonto` inventado, `PendenciaDeTipo`, dedup contra original Pendente ou ponto, caveat sobre F11); o conteúdo validado em 2026-11-10, 2026-11-14, 2026-11-16 e 2026-11-19 permanece inalterado.
+- **Fonte de produto:** `docs/prd.md`, seção 14 (RF-28, RN-14, RNF-12, RNF-13 e CA-17 a CA-19), com as emendas a RF-08 e RF-23.
+- **Restrições herdadas:** stack e convenções de DT-03, DT-06, DT-07, DT-08, DT-11, DT-12, DT-13, DT-17, DT-19 e DT-35; nenhuma alteração de runtime, papéis, banco de produção ou segredos.
+- **Pendências herdadas:** mapeamento entre tipos de planilha e catálogo, e licença ODbL da fonte pública, ambas em `docs/prd.md` 14.11; não bloqueiam o desenho, a segunda bloqueia produção.
+
+### 13.1 Objetivos e limites técnicos
+
+Levar para dentro da plataforma a base que a prefeitura já tem, sem que dado de terceiro entre no catálogo sem decisão humana. O desenho separa o **candidato** do **ponto**: `PontoDeColeta` continua com o status de RF-08 e ganha apenas a origem e o vínculo com o lote; a fila vive em `PontoImportado`, invisível ao público. A aprovação é a única porta de entrada e roda as validações de RF-08 já existentes.
+
+Fora de escopo técnico: importar direto para `PontoDeColeta`; novo estado no enum de ponto; geocodificação de endereço; atualização automática de ponto aprovado; uso de candidato em recebimento, relatório ou transparência; reescrever a leitura em tempo real do DT-35.
+
+### 13.2 Decisões técnicas centralizadas
+
+| ID | Tema | Decisão | Estado e origem | Justificativa e alternativas |
+| --- | --- | --- | --- | --- |
+| DT-43 | Modelo de importação e curadoria | `LoteImportacao` e `PontoImportado` em `Domain/Entidades`, com configurações EF em `Infrastructure/Persistencia/Configuracoes`, e `IImportadorDePontos` para CSV/XLSX (ClosedXML) e reuso de `IFontePublicaDePontos` no recorte do OpenStreetMap; candidato separado de `PontoDeColeta`; aprovação cria o ponto na mesma transação, com as validações de RF-08 e auditoria; lote imutável com arquivo, hash e contagens; histórico append-only | **Confirmada em 2026-12-06** pela `question` (Q1–Q9, opção recomendada) | Mantém DT-35 intacto no modo padrão e impede que dado de terceiro entre no catálogo sem curadoria. Alternativa: importar direto para `PontoDeColeta` com status próprio, recusada porque exigiria estado novo em RF-08/RN-09 e permitiria ponto incompleto no ar; alternativa: curadoria sem lote, recusada porque perde a rastreabilidade do arquivo de origem |
+| DT-44 | Deduplicação e idempotência do lote | Raio de 50 m (`RaioMetros = 50`) somado a `ToleranciaMetros = 0.5` (constante nova a criar; distinta da mesclagem pública, que usa 120 m), nome normalizado **ou** endereço normalizado, escolhendo o registro mais próximo entre pontos da organização e candidatos pendentes; normalização de nome e endereço persistida junto ao candidato, para não depender de cultura do processo; lote identificado pelo hash do arquivo e candidato por origem, identificador na fonte e chave normalizada | **Confirmada em 2026-12-06** pela `question` (Q6, opção recomendada) | Reenvio não duplica e a comparação é determinística. Alternativa: comparar texto bruto no SQL, recusada por acento, caixa e abreviação de logradouro gerarem duplicatas; alternativa: unicidade por coordenada exata, recusada por imprecisão de planilha |
+
+### 13.3 Interfaces e contratos
+
+Caminhos relativos a `/api/v1`. Todas as rotas exigem o papel Administrador da organização e derivam a organização do token; nenhuma aceita `OrganizacaoId` do corpo.
+
+| Rota | Entrada e saída | Regras |
+| --- | --- | --- |
+| `POST /pontos/importacoes`, `GET /pontos/importacoes/{id}` | Upload multipart e relatório do lote (contagens, avisos e erros por linha) | Somente Administrador; 413 acima do limite de tamanho; 422 para arquivo ou planilha inválida; idempotência pelo hash do arquivo; o relatório não ecoa o conteúdo integral |
+| `GET /pontos/importacoes/{id}/candidatos` | Fila com filtro por situação e município, paginada | Somente Administrador; sem dados pessoais; paginação com teto |
+| `POST /pontos/importacoes/{id}/candidatos/{candidatoId}/aprovar` | Cria o ponto e devolve o ponto criado | Somente Administrador; valida RF-08 e CA-03; 409 quando o candidato já foi decidido ou é duplicado de registro existente; um candidato gera no máximo um ponto |
+| `POST .../rejeitar`, `POST .../corrigir` | Rejeição com motivo; correção de campos do candidato | Somente Administrador; correção mantém Pendente; rejeição exige motivo; ambas auditadas e sem apagar o candidato |
+| `POST /pontos/importacoes/fonte-publica` | Semeadura por município ou caixa geográfica | Somente Administrador; exige recorte geográfico; indisponibilidade da fonte degrada com aviso no lote, nunca erro da curadoria |
+
+Aprovação que colida com o índice único de nome por organização do RF-08 devolve 409 e mantém o candidato Pendente, exigindo correção do nome na curadoria (decidido na validação de 2026-12-06, Q4).
+
+Erros seguem o padrão da seção 6.1: 400 validação, 403 sem papel, 404 candidato ou lote inexistente ou de outra organização, 409 conflito de decisão, 413 acima do limite, 422 planilha inválida, 429 limite de taxa.
+
+### 13.4 Dados, segurança e operação
+
+`LoteImportacao` guarda organização, fonte (Planilha ou FontePublica), nome, tamanho e hash do arquivo, ator, instante e contagens, com filtro global por organização; é imutável. `PontoImportado` guarda organização, lote, origem, identificador na fonte, campos normalizados (nome, endereço, coordenadas, tipos e horários lidos), situação, `PendenciaDeTipo`, motivo, `PontoDeColetaId` na aprovação e `DuplicadoDeId`. `PontoDeColeta` ganha `OrigemTipo` e `LoteImportacaoId` anulável. Aprovação, correção e rejeição gravam `Auditoria` na mesma transação; se a linha do tempo por ponto for necessária, ela é declarada como entidade nova no SDD — este desenho não pressupõe `HistoricoPonto`.
+
+O arquivo é processado em área temporária e descartado após a leitura; o lote guarda o hash, não o binário. Somente colunas mapeadas são lidas; colunas extras não entram em log, resposta ou relatório. O `SaveChanges` e o filtro global continuam valendo para o candidato, e a aprovação não lê candidato de outra organização nem aceita identificador do corpo como autorização. Nenhuma chamada externa ocorre dentro da transação de aprovação; a semeadura consulta a fonte antes e grava candidatos em transação própria. Não há migration de ponto além de `OrigemTipo` e do vínculo com o lote; as duas tabelas novas são criadas em migration compatível, aditiva e reversível por contração.
+
+### 13.5 Qualidade e verificação
+
+- **Domínio e aplicação (MSTest e Moq):** normalização de nome e endereço, regra de duplicidade com raio e tolerância, transições do candidato, proibição de aprovar duplicado ou incompleto.
+- **Integração (WebApplicationFactory e Testcontainers):** planilha com linhas válidas, duplicadas e inválidas; relatório por linha; aprovação cria exatamente um ponto; aprovação repetida responde 409; reenvio do mesmo arquivo não duplica candidatos; isolamento A/B com identificadores conhecidos; 413 e 422; ausência de PII em log e resposta.
+- **Contrato:** códigos e corpos das rotas acima no OpenAPI, incluindo 409 e 422.
+- **Critérios técnicos rastreáveis:** CA-17 valida o fluxo de curadoria, CA-18 a deduplicação e a idempotência, CA-19 os limites, a privacidade e o isolamento. Nenhum cenário é considerado passado sem execução registrada.
+
+### 13.6 Roadmap: F13 — Importação e curadoria de pontos
+
+| Fase | Escopo e entregáveis | Pré-requisitos e critério de saída |
+| --- | --- | --- |
+| F13 — Importação e curadoria de pontos (P1, transversal) | Tabelas de lote e candidato em migration aditiva, `IImportadorDePontos` para CSV/XLSX, reuso da porta de fonte pública no modo semeadura, fila com aprovar/corrigir/rejeitar, deduplicação, auditoria e testes de aplicação, integração e contrato | F2 e F11 presentes na `main`; PRD seção 14 validada; specs SDD revisadas e aprovadas antes de código. CA-17–CA-19 executados e registrados no PR; nenhum ponto criado sem aprovação; nenhum candidato na consulta pública; reenvio do mesmo arquivo não duplica candidatos. Não substitui nem antecipa F7–F12 |
+
+### 13.7 Riscos e mapa de rastreabilidade
+
+| Item | Impacto | Ação e responsável proposto |
+| --- | --- | --- |
+| Planilha heterogênea | Linha rejeitada em massa e fila inútil | Relatório por linha e mapeamento de tipos documentado; produto e engenharia ajustam o mapeamento com a prefeitura |
+| Deduplicação agressiva | Ponto legítimo marcado como duplicado e não aprovado | Parâmetros em configuração, motivo visível no candidato e possibilidade de rejeitar o vínculo; revisar com dados reais |
+| Duas deduplicações | Ponto aprovado aparecer duas vezes na consulta, uma pelo banco e outra pelo Overpass | A leitura em tempo real do DT-35 deduplica contra os pontos cadastrados; teste de integração com ponto aprovado de origem pública |
+| Licença ODbL | Obrigação de atribuição e de compartilhamento não avaliada | Atribuição gravada por candidato e por ponto; revisão jurídica antes de produção (PRD 14.11) |
+| Dado pessoal na planilha | Exposição de CPF, telefone ou nome em log ou resposta | Apenas colunas mapeadas, descarte do arquivo e teste que falha se surgir campo não previsto (RNF-13) |
+| Fila sem dono | Candidatos acumulados e implantação travada | Filtro por município e situação, relatório do lote e revisão de capacidade no primeiro uso real |
+
+| Requisitos | Componentes e contratos | Decisões | Verificações | Fase |
+| --- | --- | --- | --- | --- |
+| RF-28; RN-14 | `LoteImportacao`, `PontoImportado`, `IImportadorDePontos` e rotas de importação | DT-43 | CA-17 | F13 |
+| RF-08 (emenda) | Aprovação que cria `PontoDeColeta` com `OrigemTipo` e validação existente | DT-43 | CA-03, CA-17 | F13 |
+| RF-28; RNF-13 | Deduplicação, normalização e isolamento do candidato | DT-44, DT-07 | CA-18, CA-19 | F13 |
+| RF-23 (emenda) | Modo semeadura sobre `IFontePublicaDePontos` | DT-35, DT-43 | CA-18 | F13 |
+| RNF-12; RNF-05 | Limites de upload, auditoria e histórico da curadoria | DT-43, DT-08 | CA-19 | F13 |
+
+### 13.8 Validação e handoff
+
+- Estado: **validado em 2026-12-06** pela ferramenta `question` (9 perguntas, opção recomendada em todas); handoff liberado para o SDD.
+- Aprovação registrada: 9 perguntas respondidas com a opção recomendada em 2026-12-06; nenhuma revisão técnica independente além desta.
+- Entrada de produto: `docs/prd.md`, seção 14, também pendente de validação.
+
+- Próximo passo quando validado: criar a mudança SDD no OpenSpec (por exemplo `/opsx-propose f13-importacao-curadoria`), revisar e aprovar proposal/specs/design/tasks antes de implementar em `app/`.
+- Ordem sugerida de execução: migration aditiva e `PontoImportado`; importação de planilha e relatório; fila e aprovação; semeadura por fonte pública; deduplicação contra pontos já cadastrados.
