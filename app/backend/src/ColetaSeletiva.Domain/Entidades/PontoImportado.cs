@@ -202,6 +202,12 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
         };
     }
 
+    public void LiberarDuplicata()
+    {
+        DuplicadoDeId = null;
+        AtualizadoEmUtc = DateTimeOffset.UtcNow;
+    }
+
     public void MarcarAprovado(Guid pontoDeColetaId, DateTimeOffset agora)
     {
         if (Situacao != SituacaoCandidato.Pendente)

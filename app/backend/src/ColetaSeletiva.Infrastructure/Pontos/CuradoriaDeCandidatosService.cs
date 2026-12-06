@@ -69,12 +69,38 @@ internal sealed class CuradoriaDeCandidatosService : ICuradoriaDeCandidatos
                 new ErroDeValidacao("tipos", "Candidato com pendência de tipo não pode ser aprovado."));
         }
 
-        if (candidato.DuplicadoDeId is not null)
+        if (candidato.DuplicadoDeId is Guid duplicadoId)
         {
-            return Result.Fail<PontoDetalhe>(
-                new ErroDeConflito(
-                    CodigosDeErro.EstadoInvalido,
-                    "Candidato duplicado não pode ser aprovado."));
+            // Verifica se a duplicata ainda está ativa.
+            var candidatoOriginal = await _dbContext.PontosImportados
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == duplicadoId, cancellationToken);
+
+            var pontoOriginal = candidatoOriginal is null
+                ? await _dbContext.PontosDeColeta
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.Id == duplicadoId && p.ExcluidoEmUtc == null, cancellationToken)
+                : null;
+
+            var duplicataAtiva = (candidatoOriginal is not null && candidatoOriginal.Situacao == SituacaoCandidato.Pendente)
+                || (pontoOriginal is not null);
+
+            if (duplicataAtiva)
+            {
+                return Result.Fail<PontoDetalhe>(
+                    new ErroDeConflito(
+                        CodigosDeErro.EstadoInvalido,
+                        "Candidato duplicado não pode ser aprovado enquanto o original estiver ativo."));
+            }
+
+            // Libera a duplicata: o original foi rejeitado/excluído.
+            var candidatoEditavel = await _dbContext.PontosImportados
+                .FirstOrDefaultAsync(c => c.Id == candidato.Id, cancellationToken);
+            candidatoEditavel?.LiberarDuplicata();
+            if (candidatoEditavel is not null)
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
         }
 
         // Resolve município atendido.
@@ -388,6 +414,15 @@ internal sealed class CuradoriaDeCandidatosService : ICuradoriaDeCandidatos
         try
         {
             candidato.Rejeitar(motivo, _relogio.GetUtcNow());
+
+            var duplicatas = await _dbContext.PontosImportados
+                .Where(c => c.OrganizacaoId == organizacaoId && c.DuplicadoDeId == candidatoId)
+                .ToListAsync(cancellationToken);
+            foreach (var d in duplicatas)
+            {
+                d.LiberarDuplicata();
+            }
+
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             await _auditoria.RegistrarAsync(

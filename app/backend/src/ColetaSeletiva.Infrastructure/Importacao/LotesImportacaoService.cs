@@ -62,29 +62,106 @@ public sealed class LotesImportacaoService : ILotesImportacao
             .Where(c => c.OrganizacaoId == organizacaoId)
             .ToListAsync(cancellationToken);
 
+        var pontosExistentes = await _dbContext.PontosDeColeta
+            .AsNoTracking()
+            .Where(p => p.OrganizacaoId == organizacaoId && p.ExcluidoEmUtc == null)
+            .Select(p => new { p.Id, p.Nome, p.Rua, p.Localizacao })
+            .ToListAsync(cancellationToken);
+
         // Primeira passagem: classifica cada linha e monta a lista de candidatos a criar.
-        var aCriar = new List<(LinhaDeImportacao Linha, bool PendenciaDeTipo)>();
+        var aCriar = new List<(LinhaDeImportacao Linha, bool PendenciaDeTipo, Guid? DuplicadoDeId)>();
         var duplicados = 0;
 
         foreach (var linha in resultadoDaLeitura.Linhas)
         {
-            var nomeNormalizado = Normalizar(linha.Nome ?? string.Empty);
+            var nomeNormalizado = NormalizacaoDeCandidato.Normalizar(linha.Nome ?? string.Empty);
             var endereco = MontarEndereco(linha);
-            var enderecoNormalizado = Normalizar(endereco ?? string.Empty);
+            var enderecoNormalizado = NormalizacaoDeCandidato.Normalizar(endereco ?? string.Empty);
 
-            var duplicadoExistente = candidatosExistentes.FirstOrDefault(c =>
-                (!string.IsNullOrWhiteSpace(linha.IdentificadorNaOrigem)
-                    && c.IdentificadorNaFonte == linha.IdentificadorNaOrigem
-                    && c.Fonte == fonte)
-                || (c.NomeNormalizado == nomeNormalizado
-                    && DistanciaMetros(c.Latitude, c.Longitude, linha.Latitude ?? 0, linha.Longitude ?? 0) <= 50
-                    && (string.Equals(c.NomeNormalizado, nomeNormalizado, StringComparison.Ordinal)
-                        || string.Equals(c.EnderecoNormalizado, enderecoNormalizado, StringComparison.Ordinal))));
+            var lat = linha.Latitude ?? 0;
+            var lon = linha.Longitude ?? 0;
 
-            if (duplicadoExistente is not null)
+            Guid? duplicadoDeId = null;
+            double? menorDistancia = null;
+
+            // Candidatos pendentes existentes.
+            foreach (var c in candidatosExistentes.Where(c => c.Situacao == SituacaoCandidato.Pendente))
+            {
+                var cNome = NormalizacaoDeCandidato.Normalizar(c.Nome);
+                var cEndereco = NormalizacaoDeCandidato.Normalizar(c.Endereco);
+                var nomeIgual = !string.IsNullOrWhiteSpace(nomeNormalizado)
+                    && string.Equals(cNome, nomeNormalizado, StringComparison.Ordinal);
+                var enderecoIgual = !string.IsNullOrWhiteSpace(enderecoNormalizado)
+                    && string.Equals(cEndereco, enderecoNormalizado, StringComparison.Ordinal);
+
+                if (!nomeIgual && !enderecoIgual)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(linha.IdentificadorNaOrigem) || c.IdentificadorNaFonte != linha.IdentificadorNaOrigem || c.Fonte != fonte)
+                {
+                    // identificador diferente: ainda pode ser duplicata por proximidade+nome/endereço
+                }
+
+                var dist = DistanciaMetros(c.Latitude, c.Longitude, lat, lon);
+                if (dist > ParametrosDeDeduplicacao.RaioTotalMetros)
+                {
+                    continue;
+                }
+
+                if (menorDistancia is null || dist < menorDistancia.Value)
+                {
+                    menorDistancia = dist;
+                    duplicadoDeId = c.Id;
+                }
+            }
+
+            // Pontos existentes da organização.
+            foreach (var p in pontosExistentes)
+            {
+                var pLat = p.Localizacao.Y;
+                var pLon = p.Localizacao.X;
+                var pNome = NormalizacaoDeCandidato.Normalizar(p.Nome);
+                var pEndereco = NormalizacaoDeCandidato.Normalizar(p.Rua);
+                var nomeIgual = !string.IsNullOrWhiteSpace(nomeNormalizado)
+                    && string.Equals(pNome, nomeNormalizado, StringComparison.Ordinal);
+                var enderecoIgual = !string.IsNullOrWhiteSpace(enderecoNormalizado)
+                    && string.Equals(pEndereco, enderecoNormalizado, StringComparison.Ordinal);
+
+                if (!nomeIgual && !enderecoIgual)
+                {
+                    continue;
+                }
+
+                var dist = DistanciaMetros(pLat, pLon, lat, lon);
+                if (dist > ParametrosDeDeduplicacao.RaioTotalMetros)
+                {
+                    continue;
+                }
+
+                if (menorDistancia is null || dist < menorDistancia.Value)
+                {
+                    menorDistancia = dist;
+                    duplicadoDeId = p.Id;
+                }
+            }
+
+            // Idempotência por origem/identificador: se mesmo identificador+fonte já existe, reutiliza (não duplica).
+            var existenteMesmaOrigem = candidatosExistentes.FirstOrDefault(c =>
+                !string.IsNullOrWhiteSpace(linha.IdentificadorNaOrigem)
+                && c.IdentificadorNaFonte == linha.IdentificadorNaOrigem
+                && c.Fonte == fonte);
+
+            if (existenteMesmaOrigem is not null)
             {
                 duplicados++;
                 continue;
+            }
+
+            if (duplicadoDeId is not null)
+            {
+                duplicados++;
             }
 
             var pendenciaDeTipo = false;
@@ -104,7 +181,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 pendenciaDeTipo = true;
             }
 
-            aCriar.Add((linha, pendenciaDeTipo));
+            aCriar.Add((linha, pendenciaDeTipo, duplicadoDeId));
         }
 
         var candidatosCriados = aCriar.Count;
@@ -127,11 +204,11 @@ public sealed class LotesImportacaoService : ILotesImportacao
         _dbContext.LotesImportacao.Add(lote);
 
         // Segunda passagem: cria os candidatos.
-        foreach (var (linha, pendenciaDeTipo) in aCriar)
+        foreach (var (linha, pendenciaDeTipo, duplicadoDeId) in aCriar)
         {
-            var nomeNormalizado = Normalizar(linha.Nome ?? string.Empty);
+            var nomeNormalizado = NormalizacaoDeCandidato.Normalizar(linha.Nome ?? string.Empty);
             var endereco = MontarEndereco(linha);
-            var enderecoNormalizado = Normalizar(endereco ?? string.Empty);
+            var enderecoNormalizado = NormalizacaoDeCandidato.Normalizar(endereco ?? string.Empty);
 
             var candidato = PontoImportado.Criar(
                 loteImportacaoId: lote.Id,
@@ -146,7 +223,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 pendenciaDeTipo: pendenciaDeTipo,
                 nomeNormalizado: nomeNormalizado,
                 enderecoNormalizado: string.IsNullOrWhiteSpace(enderecoNormalizado) ? null : enderecoNormalizado,
-                duplicadoDeId: null,
+                duplicadoDeId: duplicadoDeId,
                 agora: agora);
             ((IEntidadeDaOrganizacao)candidato).OrganizacaoId = organizacaoId;
 
@@ -172,31 +249,6 @@ public sealed class LotesImportacaoService : ILotesImportacao
             string.Equals(t.Nome, normalizado, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string Normalizar(string valor)
-    {
-        if (string.IsNullOrWhiteSpace(valor))
-        {
-            return string.Empty;
-        }
-
-        var lower = valor.Trim().ToLowerInvariant();
-        var sb = new StringBuilder(lower.Length);
-        foreach (var c in lower)
-        {
-            sb.Append(c switch
-            {
-                'á' or 'à' or 'ã' or 'â' => 'a',
-                'é' or 'ê' => 'e',
-                'í' => 'i',
-                'ó' or 'ô' or 'õ' => 'o',
-                'ú' => 'u',
-                'ç' => 'c',
-                _ => c,
-            });
-        }
-
-        return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
-    }
 
     private static string? MontarEndereco(LinhaDeImportacao linha)
     {
