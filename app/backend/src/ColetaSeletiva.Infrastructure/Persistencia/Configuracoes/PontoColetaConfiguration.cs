@@ -47,7 +47,7 @@ internal sealed class PontoColetaConfiguration : IEntityTypeConfiguration<PontoD
         builder
             .Property(ponto => ponto.Observacoes)
             .HasMaxLength(PontoDeColeta.ObservacoesMaxLength);
-                builder.Property(ponto => ponto.Status)
+        builder.Property(ponto => ponto.Status)
             .HasConversion<string>()
             .HasMaxLength(30)
             .IsRequired();

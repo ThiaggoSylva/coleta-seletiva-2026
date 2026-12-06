@@ -62,6 +62,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPontosDeColeta, PontosDeColetaService>();
         services.AddSingleton<IImportadorDePontos, ImportadorDePontos>();
         services.AddScoped<ILotesImportacao, LotesImportacaoService>();
+        services.AddScoped<ISemeaduraDePontosPublicos, SemeaduraDePontosPublicosService>();
         services.AddScoped<IRetiradas, RetiradasService>();
         services.AddScoped<IDisponibilidadeDeRetirada, DisponibilidadeDeRetiradaService>();
         services.AddScoped<IVolumes, VolumesService>();

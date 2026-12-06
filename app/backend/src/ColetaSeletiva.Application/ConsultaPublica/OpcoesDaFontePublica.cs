@@ -3,6 +3,7 @@ namespace ColetaSeletiva.Application.ConsultaPublica;
 /// <summary>Configuração da leitura de pontos em fontes públicas externas.</summary>
 public sealed record OpcoesDaFontePublica(
     bool Ativa = false,
+    bool SemeaduraAtiva = false,
     string UrlDoOverpass = "https://overpass-api.de/api/interpreter",
     string UrlDoNominatim = "https://nominatim.openstreetmap.org/search.php",
     string EmailDeContato = "",

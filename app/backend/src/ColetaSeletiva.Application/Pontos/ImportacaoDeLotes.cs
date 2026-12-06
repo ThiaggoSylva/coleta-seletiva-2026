@@ -15,6 +15,7 @@ public interface ILotesImportacao
         long tamanhoBytes,
         string hashDoArquivo,
         ResultadoDaImportacao resultadoDaLeitura,
+        string? avisos = null,
         CancellationToken cancellationToken = default);
 }
 

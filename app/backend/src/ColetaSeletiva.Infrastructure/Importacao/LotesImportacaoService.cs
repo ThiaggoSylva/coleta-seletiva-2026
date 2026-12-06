@@ -25,6 +25,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
         long tamanhoBytes,
         string hashDoArquivo,
         ResultadoDaImportacao resultadoDaLeitura,
+        string? avisos = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(resultadoDaLeitura);
@@ -120,7 +121,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
             candidatosCriados: candidatosCriados,
             duplicados: duplicados,
             comPendenciaDeTipo: comPendencia,
-            avisos: null,
+            avisos: avisos,
             agora: agora);
         ((IEntidadeDaOrganizacao)lote).OrganizacaoId = organizacaoId;
         _dbContext.LotesImportacao.Add(lote);

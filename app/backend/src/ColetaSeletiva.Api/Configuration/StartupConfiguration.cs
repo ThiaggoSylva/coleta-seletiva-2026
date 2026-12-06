@@ -92,6 +92,7 @@ public static class StartupConfiguration
 
         return new OpcoesDaFontePublica(
             Ativa: secao.GetValue("Ativa", padrao.Ativa),
+            SemeaduraAtiva: secao.GetValue("SemeaduraAtiva", padrao.SemeaduraAtiva),
             UrlDoOverpass: secao["UrlDoOverpass"] ?? padrao.UrlDoOverpass,
             UrlDoNominatim: secao["UrlDoNominatim"] ?? padrao.UrlDoNominatim,
             EmailDeContato: secao["EmailDeContato"] ?? padrao.EmailDeContato,
