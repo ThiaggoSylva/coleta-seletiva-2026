@@ -20,23 +20,41 @@ public sealed class PublicoController : ControllerBase
     private readonly ConsultarMunicipiosHandler _consultarMunicipios;
     private readonly ConsultarCatalogoDeTiposHandler _consultarTipos;
     private readonly ObterFotoPublicaHandler _obterFoto;
+    private readonly ListarFotosPublicasHandler _listarFotos;
 
     public PublicoController(
         BuscarPontosPublicosHandler buscarPontos,
         ConsultarMunicipiosHandler consultarMunicipios,
         ConsultarCatalogoDeTiposHandler consultarTipos,
-        ObterFotoPublicaHandler obterFoto)
+        ObterFotoPublicaHandler obterFoto,
+        ListarFotosPublicasHandler listarFotos)
     {
         _buscarPontos = buscarPontos;
         _consultarMunicipios = consultarMunicipios;
         _consultarTipos = consultarTipos;
         _obterFoto = obterFoto;
+        _listarFotos = listarFotos;
     }
 
     /// <summary>
     /// Foto aprovada do ponto, anônima, com <c>nosniff</c> e cache curto; os demais
     /// estados respondem 404 sem devolver binário (RF-09, RF-10; CA-04; DT-49).
     /// </summary>
+    [HttpGet("pontos/{pontoId:guid}/fotos")]
+    [ProducesResponseType<IReadOnlyList<FotoDePontoResposta>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ListarFotos(
+        Guid pontoId,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _listarFotos.ExecutarAsync(pontoId, cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
+    }
+
     [HttpGet("pontos/{pontoId:guid}/fotos/{fotoId:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

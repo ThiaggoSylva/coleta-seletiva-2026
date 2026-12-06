@@ -6,6 +6,7 @@ using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.Catalogo;
 using ColetaSeletiva.Application.ConsultaPublica;
 using ColetaSeletiva.Application.Emails;
+using ColetaSeletiva.Application.Fotos;
 using ColetaSeletiva.Application.PerfilDaOrganizacao;
 using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Roadmap;
@@ -97,6 +98,13 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ObterPreferenciasDeEmailHandler>();
         services.AddScoped<AtualizarPreferenciasDeEmailHandler>();
         services.AddScoped<DescadastrarEmailHandler>();
+        services.AddScoped<ListarFotosDoPontoHandler>();
+        services.AddScoped<EnviarFotoDoPontoHandler>();
+        services.AddScoped<AprovarFotoDoPontoHandler>();
+        services.AddScoped<RejeitarFotoDoPontoHandler>();
+        services.AddScoped<RemoverFotoDoPontoHandler>();
+        services.AddScoped<ObterFotoPublicaHandler>();
+        services.AddScoped<ListarFotosPublicasHandler>();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
 
         return services;

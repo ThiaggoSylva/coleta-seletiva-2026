@@ -315,6 +315,44 @@ internal sealed class FotosDePontosService : IFotosDePontos
         return Result.Ok(ConversaoDeFoto.ParaResposta(foto));
     }
 
+    public async Task<Result<IReadOnlyList<FotoDePontoResposta>>> ListarPublicasAsync(
+        Guid pontoId,
+        CancellationToken cancellationToken = default)
+    {
+        var ponto = await (
+                from p in _dbContext.PontosDeColeta
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                join o in _dbContext.Organizacoes
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    on p.OrganizacaoId equals o.Id
+                where p.Id == pontoId
+                    && p.ExcluidoEmUtc == null
+                    && p.Status == StatusPonto.Ativo
+                    && o.Publicada
+                select p)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (ponto is null)
+        {
+            return Result.Fail<IReadOnlyList<FotoDePontoResposta>>(PontoNaoEncontrado());
+        }
+
+        var fotos = await _dbContext
+            .FotosDePontos
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(foto => foto.PontoColetaId == pontoId
+                && foto.Estado == EstadoDaFoto.Aprovada)
+            .OrderByDescending(foto => foto.DecididoEmUtc ?? foto.CriadoEmUtc)
+            .ThenBy(foto => foto.Id)
+            .ToListAsync(cancellationToken);
+
+        return Result.Ok<IReadOnlyList<FotoDePontoResposta>>(
+            fotos.Select(ConversaoDeFoto.ParaResposta).ToList());
+    }
+
     public async Task<Result<ConteudoDaFoto>> ObterPublicaAsync(
         Guid pontoId,
         Guid fotoId,

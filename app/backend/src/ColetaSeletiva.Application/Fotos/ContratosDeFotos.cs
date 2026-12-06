@@ -164,6 +164,10 @@ public interface IFotosDePontos
         Guid pontoId,
         Guid fotoId,
         CancellationToken cancellationToken = default);
+
+    Task<Result<IReadOnlyList<FotoDePontoResposta>>> ListarPublicasAsync(
+        Guid pontoId,
+        CancellationToken cancellationToken = default);
 }
 
 public static class ConversaoDeFoto

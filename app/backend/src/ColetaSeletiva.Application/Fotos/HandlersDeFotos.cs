@@ -281,6 +281,24 @@ public sealed class RemoverFotoDoPontoHandler
     }
 }
 
+/// <summary>Lista as fotos aprovadas de um ponto publicado, para a galeria pública.</summary>
+public sealed class ListarFotosPublicasHandler
+{
+    private readonly IFotosDePontos _fotos;
+
+    public ListarFotosPublicasHandler(IFotosDePontos fotos)
+    {
+        _fotos = fotos;
+    }
+
+    public Task<Result<IReadOnlyList<FotoDePontoResposta>>> ExecutarAsync(
+        Guid pontoId,
+        CancellationToken cancellationToken = default)
+    {
+        return _fotos.ListarPublicasAsync(pontoId, cancellationToken);
+    }
+}
+
 /// <summary>
 /// Foto pública anônima. Somente Aprovada e de ponto publicado é servida; os demais
 /// estados respondem como não encontrado (RF-09, RF-10; CA-04; DT-49).
