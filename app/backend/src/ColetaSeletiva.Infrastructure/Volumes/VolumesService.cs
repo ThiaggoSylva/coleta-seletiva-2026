@@ -442,7 +442,7 @@ internal sealed class VolumesService : IVolumes
             }
         }
 
-        return Mapear(volume, cancellationToken);
+        return Mapear(volume, tipo, pontoNome, totalOriginal);
     }
 
     private static VolumeResposta Mapear(
