@@ -46,6 +46,7 @@ public sealed class ImportacoesController : ControllerBase
             : this.ParaProblemDetails(resultado.Errors);
     }
 
+    /// <summary>Aprova um candidato de importação, criando o ponto de coleta correspondente.</summary>
     [HttpPost("{id:guid}/aprovar")]
     [Authorize(Policy = PoliticasDeAcesso.SomenteAdministrador)]
     [ProducesResponseType<PontoDetalhe>(StatusCodes.Status200OK)]
@@ -70,6 +71,7 @@ public sealed class ImportacoesController : ControllerBase
             : this.ParaProblemDetails(resultado.Errors);
     }
 
+    /// <summary>Corrige os dados de um candidato de importação pendente.</summary>
     [HttpPut("{id:guid}/correcao")]
     [Authorize(Policy = PoliticasDeAcesso.SomenteAdministrador)]
     [ProducesResponseType<CandidatoCorrigidoResposta>(StatusCodes.Status200OK)]
@@ -93,6 +95,7 @@ public sealed class ImportacoesController : ControllerBase
             : this.ParaProblemDetails(resultado.Errors);
     }
 
+    /// <summary>Rejeita um candidato de importação, liberando duplicatas.</summary>
     [HttpPost("{id:guid}/rejeitar")]
     [Authorize(Policy = PoliticasDeAcesso.SomenteAdministrador)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
