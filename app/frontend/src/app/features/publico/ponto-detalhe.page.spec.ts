@@ -61,7 +61,9 @@ describe('PontoPublicoPage', () => {
 
     const imagens = pagina.elemento.querySelectorAll('img');
     expect(imagens.length).toBe(1);
-    expect(imagens[0].getAttribute('src')).toBe(`/api/v1/publico/pontos/${PONTO_ID}/fotos/${FOTO.id}`);
+    expect(imagens[0].getAttribute('src')).toBe(
+      `/api/v1/publico/pontos/${PONTO_ID}/fotos/${FOTO.id}`,
+    );
     http.verify();
   });
 
@@ -76,7 +78,9 @@ describe('PontoPublicoPage', () => {
 
   it('exibe erro de carga e permite tentar novamente', () => {
     const { pagina, http } = criarPagina();
-    http.expectOne(`/api/v1/publico/pontos/${PONTO_ID}/fotos`).flush(null, { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne(`/api/v1/publico/pontos/${PONTO_ID}/fotos`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
     pagina.fixture.detectChanges();
 
     expect(pagina.elemento.textContent).toContain('Ocorreu um erro inesperado. Tente novamente.');

@@ -47,7 +47,9 @@ function configurar(papeis: string[]): HttpTestingController {
     ],
   });
   const rota = TestBed.inject(ActivatedRoute);
-  vi.spyOn(rota.snapshot.paramMap, 'get').mockImplementation((nome) => (nome === 'id' ? PONTO_ID : null));
+  vi.spyOn(rota.snapshot.paramMap, 'get').mockImplementation((nome) =>
+    nome === 'id' ? PONTO_ID : null,
+  );
   return TestBed.inject(HttpTestingController);
 }
 
@@ -56,7 +58,10 @@ interface Pagina {
   elemento: HTMLElement;
 }
 
-function criarPagina(papeis: string[] = ['Administrador']): { pagina: Pagina; http: HttpTestingController } {
+function criarPagina(papeis: string[] = ['Administrador']): {
+  pagina: Pagina;
+  http: HttpTestingController;
+} {
   const http = configurar(papeis);
   const fixture = TestBed.createComponent(FotosDePontoPage);
   fixture.detectChanges();
@@ -98,7 +103,9 @@ describe('FotosDePontoPage', () => {
 
   it('exibe erro de carga e permite tentar novamente', () => {
     const { pagina, http } = criarPagina();
-    http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`).flush(null, { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
     pagina.fixture.detectChanges();
 
     expect(pagina.elemento.textContent).toContain('Ocorreu um erro inesperado. Tente novamente.');
@@ -143,11 +150,15 @@ describe('FotosDePontoPage', () => {
     botao(pagina.elemento, 'Aprovar')?.click();
     pagina.fixture.detectChanges();
 
-    const aprovacao = http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos/${FOTO_PENDENTE.id}/aprovar`);
+    const aprovacao = http.expectOne(
+      `/api/v1/pontos/${PONTO_ID}/fotos/${FOTO_PENDENTE.id}/aprovar`,
+    );
     expect(aprovacao.request.method).toBe('POST');
     aprovacao.flush({ ...FOTO_PENDENTE, estado: 'Aprovada' });
 
-    http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`).flush([{ ...FOTO_PENDENTE, estado: 'Aprovada' }]);
+    http
+      .expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`)
+      .flush([{ ...FOTO_PENDENTE, estado: 'Aprovada' }]);
     pagina.fixture.detectChanges();
 
     expect(pagina.elemento.textContent).toContain('Foto aprovada.');
@@ -172,12 +183,16 @@ describe('FotosDePontoPage', () => {
     botao(pagina.elemento, 'Confirmar')?.click();
     pagina.fixture.detectChanges();
 
-    const rejeicao = http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos/${FOTO_PENDENTE.id}/rejeitar`);
+    const rejeicao = http.expectOne(
+      `/api/v1/pontos/${PONTO_ID}/fotos/${FOTO_PENDENTE.id}/rejeitar`,
+    );
     expect(rejeicao.request.method).toBe('POST');
     expect(rejeicao.request.body).toEqual({ motivo: 'Fora de foco' });
     rejeicao.flush({ ...FOTO_PENDENTE, estado: 'Rejeitada', motivo: 'Fora de foco' });
 
-    http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`).flush([{ ...FOTO_PENDENTE, estado: 'Rejeitada', motivo: 'Fora de foco' }]);
+    http
+      .expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`)
+      .flush([{ ...FOTO_PENDENTE, estado: 'Rejeitada', motivo: 'Fora de foco' }]);
     pagina.fixture.detectChanges();
 
     expect(pagina.elemento.textContent).toContain('Foto rejeitada.');
@@ -223,7 +238,9 @@ describe('FotosDePontoPage', () => {
     expect(remocao.request.body).toEqual({ motivo: 'Duplicada' });
     remocao.flush({ ...FOTO_APROVADA, estado: 'Removida', motivo: 'Duplicada' });
 
-    http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`).flush([{ ...FOTO_APROVADA, estado: 'Removida', motivo: 'Duplicada' }]);
+    http
+      .expectOne(`/api/v1/pontos/${PONTO_ID}/fotos`)
+      .flush([{ ...FOTO_APROVADA, estado: 'Removida', motivo: 'Duplicada' }]);
     pagina.fixture.detectChanges();
 
     expect(pagina.elemento.textContent).toContain('Foto removida.');
@@ -255,10 +272,9 @@ describe('FotosDePontoPage', () => {
     botao(pagina.elemento, 'Aprovar')?.click();
     pagina.fixture.detectChanges();
 
-    http.expectOne(`/api/v1/pontos/${PONTO_ID}/fotos/${FOTO_PENDENTE.id}/aprovar`).flush(
-      null,
-      { status: 500, statusText: 'Server Error' },
-    );
+    http
+      .expectOne(`/api/v1/pontos/${PONTO_ID}/fotos/${FOTO_PENDENTE.id}/aprovar`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
     pagina.fixture.detectChanges();
 
     expect(pagina.elemento.textContent).toContain('Ocorreu um erro inesperado. Tente novamente.');

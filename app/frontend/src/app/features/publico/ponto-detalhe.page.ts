@@ -11,9 +11,7 @@ import { FotoDePonto, FotosDoPontoService } from '../organizacao/pontos/fotos-po
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 class="text-2xl font-semibold">Fotos do ponto</h1>
-          <p class="mt-1 text-sm text-slate-600">
-            Imagens publicadas pela organização.
-          </p>
+          <p class="mt-1 text-sm text-slate-600">Imagens publicadas pela organização.</p>
         </div>
         <a routerLink="/pontos" class="font-medium text-emerald-700 underline">
           Voltar para a busca

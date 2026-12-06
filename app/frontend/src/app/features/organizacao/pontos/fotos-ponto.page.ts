@@ -71,9 +71,7 @@ import { FotoDePonto, FotosDoPontoService } from './fotos-ponto.service';
           </button>
         </p>
       } @else if (fotos().length === 0) {
-        <p class="mt-6 rounded-md bg-white p-4 text-slate-600">
-          Nenhuma foto enviada ainda.
-        </p>
+        <p class="mt-6 rounded-md bg-white p-4 text-slate-600">Nenhuma foto enviada ainda.</p>
       } @else {
         <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (foto of fotos(); track foto.id) {
@@ -85,9 +83,7 @@ import { FotoDePonto, FotosDoPontoService } from './fotos-ponto.service';
                 >
                   {{ foto.estado }}
                 </span>
-                <span class="text-xs text-slate-500">
-                  {{ foto.largura }}×{{ foto.altura }}
-                </span>
+                <span class="text-xs text-slate-500"> {{ foto.largura }}×{{ foto.altura }} </span>
               </div>
 
               <p class="mt-2 text-xs text-slate-600">
@@ -95,9 +91,7 @@ import { FotoDePonto, FotosDoPontoService } from './fotos-ponto.service';
               </p>
 
               @if (foto.motivo !== null) {
-                <p class="mt-2 text-xs text-slate-600">
-                  Motivo: {{ foto.motivo }}
-                </p>
+                <p class="mt-2 text-xs text-slate-600">Motivo: {{ foto.motivo }}</p>
               }
 
               @if (administrador() && foto.estado === 'Pendente') {
@@ -156,7 +150,7 @@ import { FotoDePonto, FotosDoPontoService } from './fotos-ponto.service';
                 class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
                 rows="3"
                 [value]="motivoDigitado()"
-                (input)="motivoDigitado.set(($any($event.target)).value)"
+                (input)="motivoDigitado.set($any($event.target).value)"
               ></textarea>
             </label>
 
