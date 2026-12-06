@@ -141,7 +141,8 @@ public static class StartupConfiguration
             Login: LerLimiteDeTaxa(configuration, "Login", padraoDeTentativas: 5),
             Refresh: LerLimiteDeTaxa(configuration, "Refresh", padraoDeTentativas: 30),
             Cadastro: LerLimiteDeTaxa(configuration, "Cadastro", padraoDeTentativas: 5),
-            ConsultaPublica: LerLimiteDeTaxa(configuration, "ConsultaPublica", padraoDeTentativas: 60));
+            ConsultaPublica: LerLimiteDeTaxa(configuration, "ConsultaPublica", padraoDeTentativas: 60),
+            Identificacao: LerLimiteDeTaxa(configuration, "Identificacao", padraoDeTentativas: 30));
     }
 
     private static ConfiguracaoDeLimiteDeTaxa LerLimiteDeTaxa(

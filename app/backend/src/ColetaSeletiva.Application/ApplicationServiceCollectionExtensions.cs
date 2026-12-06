@@ -81,6 +81,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ObterLancamentoDoExtratoHandler>();
         services.AddScoped<ListarFatoresDePontosHandler>();
         services.AddScoped<DefinirFatoresDePontosHandler>();
+        services.AddScoped<ObterCodigoDoCidadaoHandler>();
+        services.AddScoped<RegenerarCodigoDoCidadaoHandler>();
+        services.AddScoped<IdentificarCodigoDoCidadaoHandler>();
         services.AddScoped<ObterResumoDoPainelHandler>();
         services.AddScoped<ObterSerieDoPainelHandler>();
         services.AddScoped<ExportarVolumesCsvHandler>();

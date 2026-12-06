@@ -1,4 +1,5 @@
 using ColetaSeletiva.Domain.Entidades;
+using ColetaSeletiva.Domain.Pontos;
 using ColetaSeletiva.Domain.Retiradas;
 using FluentValidation;
 
@@ -133,6 +134,11 @@ public sealed class RegistrarRecebimentoValidator : AbstractValidator<RegistrarR
             .WithMessage("A quantidade deve ser maior que zero.")
             .Must(SolicitacaoItem.QuantidadeValida)
             .WithMessage("A quantidade deve ter no máximo três casas decimais.");
+
+        RuleFor(entrada => entrada.CodigoCidadao)
+            .MaximumLength(CodigoDoCidadao.CodigoMaxLength)
+            .WithMessage(
+                $"O código do cidadão deve ter no máximo {CodigoDoCidadao.CodigoMaxLength} caracteres.");
     }
 }
 

@@ -15,15 +15,18 @@ internal sealed class VolumesService : IVolumes
     private readonly ColetaSeletivaDbContext _dbContext;
     private readonly TimeProvider _relogio;
     private readonly ICreditosDePontos _creditosDePontos;
+    private readonly ICodigosDeCidadao _codigosDeCidadao;
 
     public VolumesService(
         ColetaSeletivaDbContext dbContext,
         TimeProvider relogio,
-        ICreditosDePontos creditosDePontos)
+        ICreditosDePontos creditosDePontos,
+        ICodigosDeCidadao codigosDeCidadao)
     {
         _dbContext = dbContext;
         _relogio = relogio;
         _creditosDePontos = creditosDePontos;
+        _codigosDeCidadao = codigosDeCidadao;
     }
 
     public async Task<PaginaDeVolumes> ListarAsync(
@@ -179,6 +182,23 @@ internal sealed class VolumesService : IVolumes
         var fuso = FusoDaOrganizacao.Obter(organizacao);
         var dataLocal = FusoDaOrganizacao.DataLocal(fuso, ocorridoEm);
 
+        // Só credita com cidadão identificado pelo código ativo; sem código o recebimento
+        // continua valendo para o controle de volume, mas não gera pontos (RN-03; DT-47).
+        Guid? cidadaoId = null;
+        if (!string.IsNullOrWhiteSpace(entrada.CodigoCidadao))
+        {
+            var identificacao = await _codigosDeCidadao.IdentificarAsync(
+                entrada.CodigoCidadao,
+                cancellationToken);
+
+            if (identificacao.IsFailed)
+            {
+                return Result.Fail<VolumeResposta>(identificacao.Errors);
+            }
+
+            cidadaoId = identificacao.Value.CidadaoId;
+        }
+
         var volume = RegistroDeVolume.CriarRecebimento(
             organizacaoId,
             entrada.TipoResiduoId,
@@ -187,9 +207,18 @@ internal sealed class VolumesService : IVolumes
             operadorUsuarioId,
             operadorNome,
             ocorridoEm,
-            dataLocal);
+            dataLocal,
+            cidadaoId);
 
         _dbContext.RegistrosDeVolume.Add(volume);
+
+        // Volume e lançamento são persistidos no mesmo SaveChanges, na mesma transação
+        // (RF-05; RN-01; DT-45).
+        await _creditosDePontos.AdicionarCreditoDoVolumeAsync(
+            volume,
+            cidadaoId,
+            cancellationToken);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Ok(await MapearAsync(volume, cancellationToken));

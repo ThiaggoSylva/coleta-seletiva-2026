@@ -32,6 +32,7 @@ public sealed class RegistroDeVolume
         OrigemDoVolume origem,
         Guid? solicitacaoId,
         Guid? pontoId,
+        Guid? cidadaoId,
         Guid? registroOriginalId,
         Guid operadorUsuarioId,
         string operadorNome,
@@ -46,6 +47,7 @@ public sealed class RegistroDeVolume
         Origem = origem;
         SolicitacaoId = solicitacaoId;
         PontoId = pontoId;
+        CidadaoId = cidadaoId;
         RegistroOriginalId = registroOriginalId;
         OperadorUsuarioId = operadorUsuarioId;
         OperadorNome = operadorNome;
@@ -69,6 +71,12 @@ public sealed class RegistroDeVolume
     public Guid? SolicitacaoId { get; private set; }
 
     public Guid? PontoId { get; private set; }
+
+    /// <summary>
+    /// Cidadão identificado no recebimento em ponto pelo código pessoal (RF-05, RF-06;
+    /// RN-03; DT-47). Nulo em recebimentos anônimos, retiradas e ajustes.
+    /// </summary>
+    public Guid? CidadaoId { get; private set; }
 
     public Guid? RegistroOriginalId { get; private set; }
 
@@ -119,6 +127,7 @@ public sealed class RegistroDeVolume
             OrigemDoVolume.Retirada,
             solicitacaoId,
             pontoId: null,
+            cidadaoId: null,
             registroOriginalId: null,
             operadorUsuarioId,
             operadorNome.Trim(),
@@ -135,7 +144,8 @@ public sealed class RegistroDeVolume
         Guid operadorUsuarioId,
         string operadorNome,
         DateTimeOffset ocorridoEmUtc,
-        DateOnly dataLocal)
+        DateOnly dataLocal,
+        Guid? cidadaoId = null)
     {
         ValidarComum(organizacaoId, tipoResiduoId, operadorUsuarioId, operadorNome);
 
@@ -160,6 +170,7 @@ public sealed class RegistroDeVolume
             OrigemDoVolume.RecebimentoEmPonto,
             solicitacaoId: null,
             pontoId,
+            cidadaoId == Guid.Empty ? null : cidadaoId,
             registroOriginalId: null,
             operadorUsuarioId,
             operadorNome.Trim(),
@@ -213,6 +224,7 @@ public sealed class RegistroDeVolume
             OrigemDoVolume.Ajuste,
             solicitacaoId: null,
             pontoId: null,
+            cidadaoId: null,
             registroOriginalId,
             operadorUsuarioId,
             operadorNome.Trim(),

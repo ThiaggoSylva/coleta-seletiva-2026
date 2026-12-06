@@ -32,6 +32,10 @@ public static class LimitadorDeTaxa
                 options,
                 PoliticasDeLimiteDeTaxa.ConsultaPublica,
                 limites.ConsultaPublica);
+            AdicionarPoliticaDeJanelaFixa(
+                options,
+                PoliticasDeLimiteDeTaxa.Identificacao,
+                limites.Identificacao);
         });
 
         return services;

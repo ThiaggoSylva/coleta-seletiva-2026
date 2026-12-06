@@ -6,4 +6,5 @@ public sealed record ConfiguracaoDeLimitesDeTaxa(
     ConfiguracaoDeLimiteDeTaxa Login,
     ConfiguracaoDeLimiteDeTaxa Refresh,
     ConfiguracaoDeLimiteDeTaxa Cadastro,
-    ConfiguracaoDeLimiteDeTaxa ConsultaPublica);
+    ConfiguracaoDeLimiteDeTaxa ConsultaPublica,
+    ConfiguracaoDeLimiteDeTaxa Identificacao);

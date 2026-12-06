@@ -70,6 +70,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICreditosDePontos, CreditosDePontos>();
         services.AddScoped<IExtratoDePontos, ExtratoDePontosService>();
         services.AddScoped<IFatoresDePontos, FatoresDePontosService>();
+        services.AddScoped<ICodigosDeCidadao, CodigosDeCidadaoService>();
         services.AddScoped<IPainelDeVolumes, PainelDeVolumesService>();
         services.AddScoped<INotificacoes, NotificacoesService>();
         services.AddScoped<IConsultaPublicaDePontos, ConsultaPublicaDePontos>();

@@ -23,6 +23,7 @@ internal sealed class RegistroDeVolumeConfiguration : IEntityTypeConfiguration<R
             .IsRequired();
         builder.Property(volume => volume.SolicitacaoId);
         builder.Property(volume => volume.PontoId);
+        builder.Property(volume => volume.CidadaoId);
         builder.Property(volume => volume.RegistroOriginalId);
         builder.Property(volume => volume.OperadorUsuarioId).IsRequired();
         builder
@@ -47,6 +48,10 @@ internal sealed class RegistroDeVolumeConfiguration : IEntityTypeConfiguration<R
         builder
             .HasIndex(volume => volume.RegistroOriginalId)
             .HasDatabaseName("IX_RegistroVolume_RegistroOriginalId");
+
+        builder
+            .HasIndex(volume => volume.CidadaoId)
+            .HasDatabaseName("IX_RegistroVolume_CidadaoId");
 
         builder
             .HasOne<Organizacao>()
@@ -82,6 +87,12 @@ internal sealed class RegistroDeVolumeConfiguration : IEntityTypeConfiguration<R
             .HasOne<Usuario>()
             .WithMany()
             .HasForeignKey(volume => volume.OperadorUsuarioId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder
+            .HasOne<Usuario>()
+            .WithMany()
+            .HasForeignKey(volume => volume.CidadaoId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

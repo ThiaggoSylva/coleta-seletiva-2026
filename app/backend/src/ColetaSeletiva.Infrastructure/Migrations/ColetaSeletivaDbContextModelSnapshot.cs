@@ -1068,6 +1068,9 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CidadaoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CriadoEmUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -1114,6 +1117,9 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CidadaoId")
+                        .HasDatabaseName("IX_RegistroVolume_CidadaoId");
 
                     b.HasIndex("OperadorUsuarioId");
 
@@ -1800,6 +1806,11 @@ namespace ColetaSeletiva.Infrastructure.Migrations
 
             modelBuilder.Entity("ColetaSeletiva.Domain.Retiradas.RegistroDeVolume", b =>
                 {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CidadaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
                         .WithMany()
                         .HasForeignKey("OperadorUsuarioId")
