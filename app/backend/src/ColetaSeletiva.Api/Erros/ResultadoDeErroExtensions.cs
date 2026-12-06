@@ -53,6 +53,26 @@ internal static class ResultadoDeErroExtensions
             return new ConflictObjectResult(problema);
         }
 
+        var formatoNaoSuportado = erros.OfType<ErroDeFormatoNaoSuportado>().FirstOrDefault();
+        if (formatoNaoSuportado is not null)
+        {
+            return CriarProblema(
+                StatusCodes.Status415UnsupportedMediaType,
+                CodigosDeErro.FormatoNaoSuportado,
+                formatoNaoSuportado.Message,
+                traceId);
+        }
+
+        var arquivoRecusado = erros.OfType<ErroDeArquivoRecusado>().FirstOrDefault();
+        if (arquivoRecusado is not null)
+        {
+            return CriarProblema(
+                StatusCodes.Status422UnprocessableEntity,
+                CodigosDeErro.ArquivoRecusado,
+                arquivoRecusado.Message,
+                traceId);
+        }
+
         var naoAutenticado = erros.OfType<ErroNaoAutenticado>().FirstOrDefault();
         if (naoAutenticado is not null)
         {

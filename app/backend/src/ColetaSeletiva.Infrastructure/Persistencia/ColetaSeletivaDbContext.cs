@@ -1,6 +1,7 @@
 using ColetaSeletiva.Application.Seguranca;
 using ColetaSeletiva.Domain.Emails;
 using ColetaSeletiva.Domain.Entidades;
+using ColetaSeletiva.Domain.Fotos;
 using ColetaSeletiva.Domain.Pontos;
 using ColetaSeletiva.Domain.Retiradas;
 using ColetaSeletiva.Infrastructure.Identidade;
@@ -74,6 +75,8 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
     public DbSet<FaixaDeNivel> FaixasDeNivel => Set<FaixaDeNivel>();
 
     public DbSet<CodigoDoCidadao> CodigosDeCidadao => Set<CodigoDoCidadao>();
+
+    public DbSet<FotoDePonto> FotosDePontos => Set<FotoDePonto>();
 
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
 
@@ -252,6 +255,13 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
                     || (!_tenantContext.EhCidadao
                         && _tenantContext.OrganizacaoId != null
                         && lancamento.OrganizacaoId == _tenantContext.OrganizacaoId))));
+
+        builder.Entity<FotoDePonto>().HasQueryFilter(foto =>
+            !_tenantContext.Autenticado
+            || (_tenantContext.EscopoValido
+                && !_tenantContext.EhCidadao
+                && _tenantContext.OrganizacaoId != null
+                && foto.OrganizacaoId == _tenantContext.OrganizacaoId));
 
         builder.Entity<Notificacao>().HasQueryFilter(notificacao =>
             !_tenantContext.Autenticado

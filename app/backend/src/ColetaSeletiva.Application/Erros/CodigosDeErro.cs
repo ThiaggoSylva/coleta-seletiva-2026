@@ -21,5 +21,9 @@ public static class CodigosDeErro
     public const string LimiteDeSolicitacoes = "limite_de_solicitacoes";
     public const string VolumeNegativo = "volume_negativo";
     public const string RegistroImutavel = "registro_imutavel";
+    public const string FormatoNaoSuportado = "formato_nao_suportado";
+    public const string ArquivoRecusado = "arquivo_recusado";
+    public const string FotoDuplicada = "foto_duplicada";
+    public const string LimiteDeFotos = "limite_de_fotos";
     public const string EmBreve = "em_breve";
 }

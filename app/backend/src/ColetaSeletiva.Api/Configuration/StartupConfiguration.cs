@@ -1,6 +1,7 @@
 using System.Text;
 using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.ConsultaPublica;
+using ColetaSeletiva.Application.Fotos;
 using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Infrastructure.Seguranca;
 
@@ -19,6 +20,7 @@ public static class StartupConfiguration
     private const string LimitesDeTaxaSectionName = "LimitesDeTaxa";
     private const string FontesPublicasSectionName = "FontesPublicas:Pontos";
     private const string NiveisSectionName = "Pontos:Niveis";
+    private const string FotosSectionName = "Fotos";
 
     public static void Validate(IConfiguration configuration)
     {
@@ -34,6 +36,7 @@ public static class StartupConfiguration
         ValidateOrigemPermitida(configuration);
         _ = CriarConfiguracaoDeLimitesDeTaxa(configuration);
         _ = CriarOpcoesDaFontePublica(configuration);
+        _ = CriarOpcoesDeFotos(configuration);
 
         // Faixa inválida impede a inicialização e nenhuma faixa inconsistente é gravada
         // (RF-07; RN-04; DT-46).
@@ -108,6 +111,36 @@ public static class StartupConfiguration
                 "MinutosDeCacheDoMunicipio",
                 padrao.MinutosDeCacheDoMunicipio),
             MaximoDePontos: secao.GetValue("MaximoDePontos", padrao.MaximoDePontos));
+    }
+
+    /// <summary>
+    /// Lê a pasta e os limites de foto. A pasta deve ficar fora de <c>wwwroot</c> e os
+    /// limites são validados antes de a API começar a ouvir (RF-09; DT-48).
+    /// </summary>
+    public static OpcoesDeFotos CriarOpcoesDeFotos(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var secao = configuration.GetSection(FotosSectionName);
+        var padrao = new OpcoesDeFotos();
+
+        var opcoes = new OpcoesDeFotos
+        {
+            Pasta = secao["Pasta"] ?? padrao.Pasta,
+            QuantidadeMaximaPorPonto = secao.GetValue(
+                "QuantidadeMaximaPorPonto",
+                padrao.QuantidadeMaximaPorPonto),
+            TamanhoMaximoEmBytes = secao.GetValue(
+                "TamanhoMaximoEmBytes",
+                padrao.TamanhoMaximoEmBytes),
+            LarguraMaxima = secao.GetValue("LarguraMaxima", padrao.LarguraMaxima),
+            AlturaMaxima = secao.GetValue("AlturaMaxima", padrao.AlturaMaxima),
+            LadoMinimo = secao.GetValue("LadoMinimo", padrao.LadoMinimo),
+        };
+
+        opcoes.Validar();
+
+        return opcoes;
     }
 
     /// <summary>

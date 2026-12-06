@@ -39,4 +39,8 @@ public static class AcoesAuditadas
     public const string CreditoDePontosRegistrado = "pontos.credito.registrado";
     public const string CorrecaoDePontosRegistrada = "pontos.correcao.registrada";
     public const string PendenciaDePontosRegistrada = "pontos.pendencia.registrada";
+    public const string FotoDePontoEnviada = "ponto.foto.enviada";
+    public const string FotoDePontoAprovada = "ponto.foto.aprovada";
+    public const string FotoDePontoRejeitada = "ponto.foto.rejeitada";
+    public const string FotoDePontoRemovida = "ponto.foto.removida";
 }

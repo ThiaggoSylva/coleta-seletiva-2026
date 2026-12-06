@@ -2,6 +2,7 @@ using ColetaSeletiva.Api.Erros;
 using ColetaSeletiva.Api.Seguranca;
 using ColetaSeletiva.Application.Catalogo;
 using ColetaSeletiva.Application.ConsultaPublica;
+using ColetaSeletiva.Application.Fotos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -18,15 +19,44 @@ public sealed class PublicoController : ControllerBase
     private readonly BuscarPontosPublicosHandler _buscarPontos;
     private readonly ConsultarMunicipiosHandler _consultarMunicipios;
     private readonly ConsultarCatalogoDeTiposHandler _consultarTipos;
+    private readonly ObterFotoPublicaHandler _obterFoto;
 
     public PublicoController(
         BuscarPontosPublicosHandler buscarPontos,
         ConsultarMunicipiosHandler consultarMunicipios,
-        ConsultarCatalogoDeTiposHandler consultarTipos)
+        ConsultarCatalogoDeTiposHandler consultarTipos,
+        ObterFotoPublicaHandler obterFoto)
     {
         _buscarPontos = buscarPontos;
         _consultarMunicipios = consultarMunicipios;
         _consultarTipos = consultarTipos;
+        _obterFoto = obterFoto;
+    }
+
+    /// <summary>
+    /// Foto aprovada do ponto, anônima, com <c>nosniff</c> e cache curto; os demais
+    /// estados respondem 404 sem devolver binário (RF-09, RF-10; CA-04; DT-49).
+    /// </summary>
+    [HttpGet("pontos/{pontoId:guid}/fotos/{fotoId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ObterFoto(
+        Guid pontoId,
+        Guid fotoId,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _obterFoto.ExecutarAsync(pontoId, fotoId, cancellationToken);
+
+        if (resultado.IsFailed)
+        {
+            return this.ParaProblemDetails(resultado.Errors);
+        }
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "public, max-age=60";
+
+        return File(resultado.Value.Conteudo, resultado.Value.TipoConteudo);
     }
 
     [HttpPost("pontos/busca")]

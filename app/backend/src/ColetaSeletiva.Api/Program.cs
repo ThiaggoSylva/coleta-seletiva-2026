@@ -40,10 +40,11 @@ var connectionString = builder.Configuration.GetConnectionString(StartupConfigur
     ?? throw new InvalidOperationException("A connection string da aplicação não foi configurada.");
 
 var opcoesDaFontePublica = StartupConfiguration.CriarOpcoesDaFontePublica(builder.Configuration);
+var opcoesDeFotos = StartupConfiguration.CriarOpcoesDeFotos(builder.Configuration);
 var configuracaoDeNiveis = StartupConfiguration.CriarConfiguracaoDeNiveis(builder.Configuration);
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString, opcoesDaFontePublica);
+builder.Services.AddInfrastructure(connectionString, opcoesDaFontePublica, opcoesDeFotos);
 builder.Services.AddEmails(builder.Configuration, jwtSettings.SigningKey);
 builder.Services.AddExceptionHandler<TratadorGlobalDeExcecoes>();
 builder.Services.AddProblemDetails();
