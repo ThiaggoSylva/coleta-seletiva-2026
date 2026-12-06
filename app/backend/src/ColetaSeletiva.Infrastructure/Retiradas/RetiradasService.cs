@@ -1,4 +1,5 @@
 using ColetaSeletiva.Application.Erros;
+using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Retiradas;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Retiradas;
@@ -47,15 +48,18 @@ internal sealed class RetiradasService : IRetiradas
     private readonly ColetaSeletivaDbContext _dbContext;
     private readonly TimeProvider _relogio;
     private readonly EmailsDeEventoService _emailsDeEvento;
+    private readonly ICreditosDePontos _creditosDePontos;
 
     public RetiradasService(
         ColetaSeletivaDbContext dbContext,
         TimeProvider relogio,
-        EmailsDeEventoService emailsDeEvento)
+        EmailsDeEventoService emailsDeEvento,
+        ICreditosDePontos creditosDePontos)
     {
         _dbContext = dbContext;
         _relogio = relogio;
         _emailsDeEvento = emailsDeEvento;
+        _creditosDePontos = creditosDePontos;
     }
 
     public async Task<IReadOnlyList<OrganizacaoParaRetiradaResposta>>
@@ -846,18 +850,29 @@ internal sealed class RetiradasService : IRetiradas
 
         solicitacao.MarcarColetada(atorUsuarioId, agora);
 
+        var volumes = new List<RegistroDeVolume>(entrada.Itens.Count);
         foreach (var item in entrada.Itens)
         {
-            _dbContext.RegistrosDeVolume.Add(
-                RegistroDeVolume.CriarRetirada(
-                    organizacaoId,
-                    item.TipoResiduoId,
-                    item.Quantidade,
-                    solicitacao.Id,
-                    atorUsuarioId,
-                    operadorNome,
-                    agora,
-                    dataLocal));
+            var volume = RegistroDeVolume.CriarRetirada(
+                organizacaoId,
+                item.TipoResiduoId,
+                item.Quantidade,
+                solicitacao.Id,
+                atorUsuarioId,
+                operadorNome,
+                agora,
+                dataLocal);
+
+            _dbContext.RegistrosDeVolume.Add(volume);
+            volumes.Add(volume);
+        }
+
+        foreach (var volume in volumes)
+        {
+            await _creditosDePontos.AdicionarCreditoDoVolumeAsync(
+                volume,
+                solicitacao.CidadaoId,
+                cancellationToken);
         }
 
         await NotificarCidadaoAsync(

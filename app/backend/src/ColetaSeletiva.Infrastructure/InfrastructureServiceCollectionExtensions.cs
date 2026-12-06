@@ -67,6 +67,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IRetiradas, RetiradasService>();
         services.AddScoped<IDisponibilidadeDeRetirada, DisponibilidadeDeRetiradaService>();
         services.AddScoped<IVolumes, VolumesService>();
+        services.AddScoped<ICreditosDePontos, CreditosDePontos>();
         services.AddScoped<IPainelDeVolumes, PainelDeVolumesService>();
         services.AddScoped<INotificacoes, NotificacoesService>();
         services.AddScoped<IConsultaPublicaDePontos, ConsultaPublicaDePontos>();
