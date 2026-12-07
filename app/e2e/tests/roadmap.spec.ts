@@ -91,7 +91,10 @@ test('cidadão abre preferências de e-mail, extrato de pontos e código', async
   await expect(page).toHaveURL(/\/cidadao\/pontos$/);
   await expect(page.getByRole('heading', { name: 'Meus pontos' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Meu código' }).click();
+  await page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('link', { name: 'Meu código' })
+    .click();
   await expect(page).toHaveURL(/\/cidadao\/codigo$/);
   await expect(page.getByRole('heading', { name: 'Meu código' })).toBeVisible();
   await expect(page.getByRole('img', { name: /QR do código/ })).toBeVisible();
