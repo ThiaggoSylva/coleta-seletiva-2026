@@ -763,7 +763,7 @@ Sem datas, duração ou equipe presumidas. O roadmap F0–F6 foi confirmado em 2
 | F5 — P1 e piloto | Ajustes, exportação CSV sem PII, transparência, exclusão de conta com anonimização, TOTP; provedor de mapa e observabilidade definitivos; medição de desempenho; validação com organização real; teste de restore. RF-16, RF-18, RF-19, RF-21; RNF-01, RNF-04, RNF-06; DT-16, DT-18, DT-23 | F4. CA-09 completo, CA-10, CA-11 e CA-12 passam; política de retenção definida para o piloto; restore registrado; limites e metas propostos registrados |
 | F6 — Produção | Hospedagem e licenciamento, TLS, cofre de segredos, retenção, verificação manual de organizações pela operação, RPO, RTO e SLO, monitoramento e runbooks; migrations, rollout e rollback ensaiados. DT-21–DT-23, DT-33 | F5; gates operacionais aprovados por produto, segurança e operação designados. Nenhuma pendência tratada como cumprida; merges somente via PR autorizado |
 | F7 — E-mail e confirmação | Confirmação de e-mail, preferências, opt-out, outbox, worker SMTP, templates e MailHog em desenvolvimento; confirmação no cadastro de cidadão. RF-01–03; RNF-01, RNF-04; DT-24 | F6 e v1 estável. `docs/prd-desafios.md:CA-01` e `CA-05` (parte de e-mail) passam; falha de envio não altera solicitação; nenhum e-mail sem confirmação/preferência |
-| F8 — Pontos e fotos | Fatores por tipo, ledger de pontos, correções, extrato, níveis configuráveis, código do cidadão (P1), upload e aprovação de fotos, remoção de metadados e serving público. RF-04–10; RN-01–04; RNF-02–04; DT-25, DT-26, DT-34 | F7. `docs/prd-desafios.md:CA-02`–`CA-05` passam; crédito na mesma transação do volume; foto inválida ou com GPS é recusada; foto não aprovada não aparece |
+| F8 — Pontos e fotos | Fatores por tipo, ledger de pontos, correções, extrato, níveis configuráveis, código do cidadão (P1), upload e aprovação de fotos, remoção de metadados e serving público. RF-04–10; RN-01–04; RNF-02–04; DT-25, DT-26, DT-34, DT-45–DT-49 (revisão da seção 14) | F7. `docs/prd-desafios.md:CA-02`–`CA-05` passam; crédito na mesma transação do volume; foto inválida ou com GPS é recusada; foto não aprovada não aparece |
 | F9 — Coletor, rotas e offline | Papel Coletor, PWA instalável, IndexedDB cifrado, montagem e estados de rota, ordem por proximidade, execução offline e sincronização idempotente com conflitos. RF-11–16; RN-05–08; RNF-05, RNF-06, RNF-08; DT-27–DT-29 | F8. `docs/prd-desafios.md:CA-06`, `CA-07`, `CA-11` passam; reenvio não duplica; conflito é preservado; logout apaga dados locais; coletor só vê a própria rota |
 | F10 — Impacto, verificação e plataforma | Administrador da plataforma, fatores de impacto versionados, estimativa e transparência pública, verificação de organizações com selo e prioridade, auditoria e testes por papel. RF-17–22; RN-09–10; RNF-06, RNF-07; DT-30–DT-32 | F9. `docs/prd-desafios.md:CA-08`–`CA-10` e `CA-12` passam; fonte e versão obrigatórias; administrador da plataforma sem PII; deploy de v2 no MonsterASP.NET conforme DT-33, com autorização |
 | F11 — Pontos de fontes públicas | Leitura de pontos reais do OpenStreetMap na consulta pública, com atribuição, cache, deduplicação e degradação para apenas os pontos cadastrados. RF-23; RNF-02, RNF-04; DT-35 | F2 (a consulta pública já existe) e revisão de 2026-11-16 aprovada pela `question`. RF-23 verificado; fonte indisponível não quebra a busca; nenhum ponto externo é persistido ou exposto com PII |
@@ -1046,3 +1046,113 @@ O arquivo é processado em área temporária e descartado após a leitura; o lot
 
 - Próximo passo quando validado: criar a mudança SDD no OpenSpec (por exemplo `/opsx-propose f13-importacao-curadoria`), revisar e aprovar proposal/specs/design/tasks antes de implementar em `app/`.
 - Ordem sugerida de execução: migration aditiva e `PontoImportado`; importação de planilha e relatório; fila e aprovação; semeadura por fonte pública; deduplicação contra pontos já cadastrados.
+
+## 14. Pontos e fotos — revisão de 2026-12-06
+
+- **Status:** **Validado para SDD em 2026-12-06**, por aprovação explícita do solicitante nesta conversa (sem uso da ferramenta `question` nesta revisão); `DT-45` a `DT-49` confirmadas. O conteúdo validado em 2026-11-10, 2026-11-14, 2026-11-16, 2026-11-19 e 2026-12-06 (F13) permanece inalterado.
+- **Fonte de produto:** `docs/prd-desafios.md` seção 7.1 (RF-04 a RF-10), 7.4 (RN-01 a RN-04), seção 8 (RNF-02 a RNF-04), seção 9 (CA-02 a CA-05) e as decisões de produto registradas na seção 12.4.
+- **Restrições herdadas:** stack e convenções de DT-06, DT-07, DT-08, DT-11, DT-12, DT-17, DT-19 e DT-24; nenhuma alteração de runtime, papéis, banco de produção ou segredos. A fase depende de F7 na `main` para a outbox de e-mail e de F2/F3 para pontos de coleta e registros de volume.
+- **Pendências herdadas:** provedor de armazenamento de fotos e política de retenção continuam em aberto no PRD (12.2); a primeira é resolvida nesta revisão, a segunda não bloqueia o desenho e precisa de decisão antes de produção.
+
+### 14.1 Objetivos e limites técnicos
+
+Fechar o trecho de v1.1 que transforma volume registrado em pontos verificáveis e dá ao cidadão um extrato com nível, além de permitir que a organização publique fotos aprovadas dos seus pontos. O desenho já está esboçado nas seções 4.2, 4.3, 6.7 e 6.8; esta revisão fixa o que faltava para implementar sem decisão implícita: transação do crédito, origem das faixas, formato e ciclo do código do cidadão, e o par armazenamento/serving das fotos.
+
+Fora de escopo técnico: resgate, ranking público, valor monetário dos pontos, crédito retroativo de volumes anteriores à fase, gestão visual de faixas pela plataforma (F10), armazenamento em nuvem de imagens, edição de fotos, detecção automática de conteúdo, rota e sincronização offline (F9). A fase é entregue em **dois PRs coesos**: F8-A (pontos, extrato, níveis e código do cidadão) e F8-B (fotos); a fase só é considerada concluída com os dois na `main` e CA-02 a CA-05 verificados.
+
+```mermaid
+flowchart LR
+  Volume[RegistroVolume de retirada ou recebimento com código] --> Credito[Caso de uso grava volume e calcula pontos]
+  Credito --> Ledger[(LancamentoPontos append-only)]
+  Credito --> Auditoria[(Auditoria)]
+  Ajuste[Ajuste de volume] --> Correcao[Lançamento compensatório ou pendência]
+  Correcao --> Ledger
+  Ledger --> Extrato[GET /pontos/extrato]
+  Faixas[(FaixaNivel por configuração)] --> Extrato
+  Codigo[CodigoCidadao] --> Credito
+  Foto[Upload multipart] --> Valida[Validação e reencode sem EXIF/GPS]
+  Valida --> Storage[(Pasta fora de wwwroot)]
+  Storage --> Decisao[Aprovar, rejeitar ou remover]
+  Decisao --> Publico[GET público somente Aprovada]
+```
+
+### 14.2 Decisões técnicas centralizadas
+
+| ID | Tema | Decisão | Estado e origem | Justificativa e alternativas |
+| --- | --- | --- | --- | --- |
+| DT-45 | Crédito de pontos | Cálculo no mesmo caso de uso e na mesma transação que grava o registro de volume: `piso(total do registro × fator vigente na DataLocal)`, fator copiado no lançamento, nenhum erro quando o tipo não tem fator (zero pontos); crédito único por registro garantido por chave idempotente e vínculo `RegistroVolumeId`; ajuste gera lançamento compensatório com lock na linha do registro original; sem backfill de volumes anteriores à fase | **Confirmada em 2026-12-06** por aprovação explícita do solicitante nesta conversa | O crédito dentro da transação do volume elimina divergência entre volume e extrato e atende ao critério de saída da fase. Alternativa: worker assíncrono, recusada porque o painel e o extrato poderiam divergir e porque a outbox de F7 já cobre o único efeito realmente assíncrono (e-mail); alternativa: calcular no read model, recusada porque fator mudaria pontos já creditados, contra RN-02 |
+| DT-46 | Faixas de nível | `FaixaNivel` global semeada por configuração na inicialização, de forma idempotente e sem números no código; nível derivado por consulta sobre os pontos acumulados (créditos menos correções), nunca persistido no usuário; na F8 as faixas são somente leitura, com seed versionado e validação de mínimos únicos e crescentes | **Confirmada em 2026-12-06** por aprovação explícita do solicitante nesta conversa | Mantém RN-04 e a decisão de produto de 12.4 e deixa a gestão visual para F10. Alternativa: faixas em migration com valores fixos, recusada por engessar ajuste de produto e por repetir números no repositório; alternativa: nível gravado no usuário, recusada por exigir recálculo em toda correção |
+| DT-47 | Código do cidadão | Código opaco em Crockford Base32, com tamanho fixo e dígito verificador, gerado por fonte criptográfica; unicidade global garantida por índice e nova tentativa em colisão; regeneração marca o anterior como inativo na mesma transação; identificação pelo operador em rota própria com limite de taxa e resposta mínima; o código não autentica, não substitui senha e não expõe dado pessoal; o QR é apenas representação visual renderizada no cliente | **Confirmada em 2026-12-06** por aprovação explícita do solicitante nesta conversa | Formato legível por câmera e por digitação, com detecção de erro de digitação pelo verificador. Alternativa: GUID impresso, recusada por ser longo e sujeito a erro; alternativa: código derivado de CPF ou e-mail, recusada por expor dado pessoal |
+| DT-48 | Armazenamento e validação de fotos | Pasta configurável fora de `wwwroot`, um arquivo por foto com nome opaco e sem dado do ponto, do cidadão ou da organização; upload multipart em área temporária, validação de quantidade por ponto, tamanho, tipo por assinatura e decodificação real, reencode com SkiaSharp removendo EXIF/GPS, hash para barrar duplicata idêntica e limites de largura e altura; temporários e original descartados após a gravação; caminho nunca vem do cliente | **Confirmada em 2026-12-06** por aprovação explícita do solicitante nesta conversa | O reencode garante remoção de metadados mesmo em formatos com blocos variados, atendendo a CA-04. Alternativa: apagar apenas o bloco EXIF, recusada por deixar GPS em outros contêineres e por não normalizar a imagem; alternativa: storage externo, recusada por adicionar dependência, custo e credencial sem necessidade da fase |
+| DT-49 | Serving e ciclo de vida da foto | Upload nasce Pendente; aprovação, rejeição e remoção exigem Administrador, motivo em rejeição e remoção, e gravam auditoria; serving público anônimo apenas de Aprovada, com `X-Content-Type-Options: nosniff`, tipo derivado do arquivo normalizado, cache curto e sem listagem de diretório; remoção é lógica e tira a foto do público imediatamente, preservando o registro; arquivo órfão só é apagado por rotina administrativa auditada, e a pasta entra no backup | **Confirmada em 2026-12-06** por aprovação explícita do solicitante nesta conversa | Separa decisão de visibilidade de exclusão física, o que permite auditoria e atende a RF-10. Alternativa: apagar o arquivo na remoção, recusada por inviabilizar revisão e denúncia; alternativa: servir tudo e filtrar no cliente, recusada por expor foto não aprovada |
+
+### 14.3 Interfaces e contratos
+
+Caminhos relativos a `/api/v1`. O crédito não tem rota própria: ele acompanha as rotas de volume já existentes (retirada em F3 e recebimento em F4). As rotas abaixo são as novas da fase.
+
+| Rota | Entrada e saída | Regras |
+| --- | --- | --- |
+| `GET /organizacao/fatores-pontos`, `PUT /organizacao/fatores-pontos` | Fatores por tipo habilitado, com vigência; leitura e substituição | Somente Administrador da organização; 400 para fator negativo, tipo não habilitado ou vigência sobreposta; 403 para os demais papéis; fator já usado não é editado, apenas encerrado e substituído |
+| `GET /pontos/extrato` | Saldo, nível, faixas vigentes e lançamentos paginados | Somente o próprio Cidadão; sem identificador de outro cidadão no caminho nem no corpo; paginação com teto |
+| `GET /pontos/extrato/{lancamentoId}` | Detalhe de um lançamento | Somente o dono do lançamento; 404 para lançamento de outro cidadão, sem revelar existência |
+| `GET /cidadania/codigo` | Código ativo do cidadão autenticado | Somente o próprio Cidadão; devolve código e data de geração, sem PII |
+| `POST /cidadania/codigo/regenerar` | Novo código ativo | Somente o próprio Cidadão; invalida o anterior na mesma transação; 409 se outra regeneração concorrente vencer |
+| `POST /operacao/codigos/{codigo}/identificar` | Identificação para recebimento em ponto | Administrador e Operador da organização; limite de taxa; 404 para código inexistente ou inativo; resposta mínima, sem e-mail, telefone ou endereço |
+| `POST /pontos/{pontoId}/fotos` | Upload multipart | Administrador e Operador da organização do ponto; 413 acima do limite de tamanho; 415 para tipo não aceito; 422 para arquivo corrompido ou com dimensões fora do limite; 409 para imagem idêntica já existente; nasce Pendente |
+| `GET /pontos/{pontoId}/fotos` | Lista administrativa com situação e motivo | Administrador e Operador da organização; inclui Pendente, Rejeitada e Removida; não é a galeria pública |
+| `POST /pontos/{pontoId}/fotos/{fotoId}/aprovar`, `.../rejeitar`, `.../remover` | Decisão sobre a foto | Somente Administrador da organização; motivo obrigatório em rejeitar e remover; 409 quando a foto já está no estado pedido; auditoria na mesma transação |
+| `GET /publico/pontos/{pontoId}/fotos/{fotoId}` | Binário da foto aprovada | Anônimo; 404 para Pendente, Rejeitada ou Removida; `nosniff`; cache curto; sem EXIF/GPS |
+
+A remoção do placeholder `extrato-pontos` do catálogo de F12 (DT-38) e do link correspondente na navegação faz parte de F8-A, na mesma entrega que cria a rota real, como já previsto em 12.3.
+
+Erros seguem a seção 6.1: 400 validação, 401 não autenticado, 403 sem papel, 404 recurso inexistente ou de outra organização, 409 conflito de estado ou idempotência, 413 acima do limite, 415 tipo não aceito, 422 conteúdo inválido, 429 limite de taxa.
+
+### 14.4 Dados, segurança e operação
+
+As entidades `FatorPontos`, `LancamentoPontos`, `FaixaNivel`, `CodigoCidadao` e `FotoPonto` seguem o modelo da seção 4.2 e as invariantes da 4.3, com configurações EF em `Infrastructure/Persistencia/Configuracoes` e migration aditiva e reversível. `LancamentoPontos` é append-only também no banco quando a permissão de escrita permitir restringir `UPDATE` e `DELETE`; nenhuma correção altera o lançamento original. O saldo é sempre soma de lançamentos, e a pendência não entra no saldo nem no nível.
+
+`CodigoCidadao` guarda apenas o código e o estado; não guarda dado pessoal e não é credencial de autenticação. `FotoPonto` guarda metadados e nome opaco, nunca o caminho absoluto nem o nome original enviado pelo cliente. Nenhum log, resposta ou mensagem de erro contém nome, e-mail, telefone, endereço, código do cidadão ou conteúdo binário da foto.
+
+Configuração nova: pasta de fotos (fora de `wwwroot`), limites de tamanho, dimensões e quantidade por ponto, e as faixas iniciais de nível. Nenhuma delas carrega segredo; a pasta precisa existir, ter permissão de escrita para a API e entrar no backup. Rollout: migration antes do binário; rollback: republicar o binário anterior e reverter a migration aditiva. Os arquivos de foto não são apagados no rollback, e a rotina de órfãos só remove arquivo sem registro correspondente após auditoria.
+
+### 14.5 Qualidade e verificação
+
+- **Domínio (MSTest e Moq):** RN-01 a RN-04 com os números exatos de CA-02 e CA-03 — 4,250 kg de papel a 2 pontos/kg resultam em 8 pontos; 3,000 L de óleo a 5 pontos/L resultam em 15; ajuste de −1,000 kg gera correção de −2; tipo sem fator gera zero e nenhum erro; mudança posterior de fator não altera lançamento existente; nível pelo acumulado, não pelo saldo.
+- **Aplicação e integração (SQL real e Testcontainers):** crédito gravado na mesma transação do volume, com rollback conjunto quando a gravação falha; reenvio do mesmo registro não duplica pontos; duas correções concorrentes não deixam saldo negativo; recebimento sem código não pontua e com código inativo não identifica; regeneração invalida o código anterior; extrato de um cidadão não é acessível a outro, mesmo com identificador conhecido; auditoria de crédito, correção e pendência sem PII.
+- **Fotos:** arquivo com assinatura falsa, corrompido ou acima do limite é recusado; imagem com GPS tem o metadado removido e o binário servido não o contém; foto Pendente, Rejeitada ou Removida responde 404 no endereço público; remoção tira a foto do público na mesma transação; duplicata idêntica responde 409; caminho manipulado no nome do arquivo não escapa da pasta.
+- **Contrato e E2E:** OpenAPI com as rotas, os códigos de erro e os limites; Playwright cobre J-02 e J-03, visibilidade por papel, teclado e foco; o placeholder de extrato deixa de existir na navegação.
+- **Critérios técnicos rastreáveis:** CA-02 e CA-03 validam crédito, correção e nível; CA-04 valida fotos, remoção de metadados e visibilidade; CA-05 valida idempotência e isolamento do extrato. Nenhum cenário é considerado passado sem execução registrada.
+
+### 14.6 Roadmap: F8 — Pontos e fotos
+
+| Fase | Escopo e entregáveis | Pré-requisitos e critério de saída |
+| --- | --- | --- |
+| F8 — Pontos e fotos (P0, com código do cidadão P1) | F8-A: `FatorPontos`, `LancamentoPontos` append-only, `FaixaNivel` por configuração, `CodigoCidadao`, crédito transacional, correções, extrato, níveis, identificação pelo operador e retirada do placeholder de extrato. F8-B: `FotoPonto`, storage em pasta configurável, validação e reencode sem EXIF/GPS, aprovação, rejeição, remoção lógica e serving público. RF-04–10; RN-01–04; RNF-02–04; DT-25, DT-26, DT-34, DT-45–DT-49 | F7 na `main` e F2/F3 estáveis; PRD 12.4 registrada; specs SDD revisadas e aprovadas antes de código. CA-02–CA-05 executados e registrados no PR; crédito na mesma transação do volume; foto inválida ou com GPS recusada; foto não aprovada fora do público; migration aditiva e reversível testada em SQL real. Não substitui nem antecipa F9 e F10 |
+
+### 14.7 Riscos e mapa de rastreabilidade
+
+| Item | Impacto | Ação e responsável proposto |
+| --- | --- | --- |
+| Faixas semeadas erradas ou ausentes | Extrato sem nível ou nível incorreto para todos | Seed idempotente, validação de mínimos únicos e crescentes, teste que falha com faixa inválida; produto define os valores iniciais |
+| Fator alterado com lançamentos existentes | Pontos reescritos e relatórios divergentes | Fator copiado no lançamento, encerramento em vez de edição e teste de CA-02 para mudança posterior |
+| Código do cidadão adivinhável | Tentativa de identificar outro cidadão | Código aleatório com verificador, limite de taxa na identificação, resposta mínima e auditoria de uso |
+| Foto com metadado residual | Exposição de localização de cidadão ou da organização | Reencode obrigatório, teste que inspeciona o binário servido e recusa de formatos não normalizáveis |
+| Pasta de fotos sem backup ou com permissão ampla | Perda de imagens ou leitura indevida | Caminho configurado fora de `wwwroot`, permissão mínima, backup no runbook e verificação antes do PR |
+| Crédito fora da transação do volume | Volume sem pontos ou pontos sem volume | Teste de integração com falha forçada e rollback conjunto (DT-45) |
+
+| Requisitos | Componentes e contratos | Decisões | Verificações | Fase |
+| --- | --- | --- | --- | --- |
+| RF-04, RF-08; RN-01, RN-02 | `FatorPontos`, `LancamentoPontos`, crédito e correção transacionais | DT-25, DT-45 | CA-02, CA-03, CA-05 | F8-A |
+| RF-07; RN-04 | `FaixaNivel` por configuração e `GET /pontos/extrato` | DT-34, DT-46 | CA-02, CA-03 | F8-A |
+| RF-05, RF-06; RN-03 | `CodigoCidadao` e identificação no recebimento em ponto | DT-47 | CA-03 | F8-A |
+| RF-09; RNF-03 | `FotoPonto`, upload, validação e reencode sem EXIF/GPS | DT-26, DT-48 | CA-04 | F8-B |
+| RF-09, RF-10 | Aprovação, rejeição, remoção e serving público | DT-49 | CA-04 | F8-B |
+| RNF-02, RNF-04 | Idempotência do crédito e isolamento do extrato | DT-07, DT-45 | CA-05 | F8-A |
+
+### 14.8 Validação e handoff
+
+- Estado: **validado para SDD em 2026-12-06** por aprovação explícita do solicitante nesta conversa; `DT-45` a `DT-49` confirmadas e o handoff liberado para a mudança SDD `f8-pontos-fotos`.
+- Aprovação de produto: `docs/prd-desafios.md` seção 12.4, registrada em 2026-12-06, com faixas por configuração, sem backfill e código do cidadão na F8.
+- Aprovação técnica: solicitante, sem designação nominal de papel; nenhuma revisão técnica independente registrada nesta revisão.
+- Próximo passo: a mudança SDD `openspec/changes/f8-pontos-fotos/` (proposal, design, spec e tasks) foi criada em 2026-12-06 e validada com `openspec validate f8-pontos-fotos --strict`; a implementação em `app/` começa em F8-A após a revisão das tarefas.
+- Ordem sugerida: F8-A (entidades e migration; crédito transacional; extrato e níveis; código do cidadão) e depois F8-B (storage; upload e validação; aprovação e serving público).

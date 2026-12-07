@@ -1,7 +1,7 @@
 import { CATALOGO_DE_PLACEHOLDERS } from './catalogo-de-placeholders';
 
 describe('Catálogo de placeholders (espelho do contrato da API)', () => {
-  it('contém exatamente os três módulos com fases e rotas estáveis', () => {
+  it('contém exatamente os módulos restantes com fases e rotas estáveis', () => {
     expect(
       CATALOGO_DE_PLACEHOLDERS.map((modulo) => [
         modulo.id,
@@ -10,7 +10,6 @@ describe('Catálogo de placeholders (espelho do contrato da API)', () => {
         modulo.situacao,
       ]),
     ).toEqual([
-      ['extrato-pontos', 'F8', '/em-breve/extrato-pontos', 'em_breve'],
       ['rotas-coletor', 'F9', '/em-breve/rotas-coletor', 'em_breve'],
       ['transparencia-impacto', 'F10', '/em-breve/transparencia-impacto', 'em_breve'],
     ]);

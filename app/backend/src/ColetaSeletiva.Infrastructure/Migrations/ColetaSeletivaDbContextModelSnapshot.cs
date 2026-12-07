@@ -919,9 +919,235 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.ToTable("TipoResiduo", (string)null);
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Fotos.FotoDePonto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Altura")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("AutorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CriadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DecididoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("DecididoPorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Largura")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NomeDoArquivo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PontoColetaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("TamanhoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TipoConteudo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutorUsuarioId");
+
+                    b.HasIndex("DecididoPorUsuarioId");
+
+                    b.HasIndex("PontoColetaId", "Hash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FotoPonto_Ponto_Hash")
+                        .HasFilter("[Estado] <> 'Removida'");
+
+                    b.HasIndex("OrganizacaoId", "PontoColetaId", "CriadoEmUtc")
+                        .HasDatabaseName("IX_FotoPonto_Organizacao_Ponto_Criado");
+
+                    b.ToTable("FotoPonto", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.CodigoDoCidadao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CidadaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTimeOffset>("GeradoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CidadaoId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CodigoCidadao_Cidadao_Ativo")
+                        .HasFilter("[Ativo] = 1");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CodigoCidadao_Codigo");
+
+                    b.ToTable("CodigoCidadao", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.FaixaDeNivel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PontosMinimos")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FaixaNivel_Ordem");
+
+                    b.HasIndex("PontosMinimos")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FaixaNivel_PontosMinimos");
+
+                    b.ToTable("FaixaNivel", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.FatorDePontos", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CriadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Fator")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TipoResiduoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("VigenteAte")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("VigenteDe")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipoResiduoId");
+
+                    b.HasIndex("OrganizacaoId", "TipoResiduoId", "VigenteDe")
+                        .HasDatabaseName("IX_FatorPontos_Organizacao_Tipo_Vigencia");
+
+                    b.ToTable("FatorPontos", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.LancamentoDePontos", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CidadaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Fator")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("OcorridoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Pontos")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RegistroVolumeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizacaoId");
+
+                    b.HasIndex("RegistroVolumeId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_LancamentoPontos_RegistroVolume")
+                        .HasFilter("[Tipo] = 'Credito'");
+
+                    b.HasIndex("CidadaoId", "OcorridoEmUtc")
+                        .HasDatabaseName("IX_LancamentoPontos_Cidadao_Ocorrido");
+
+                    b.ToTable("LancamentoPontos", (string)null);
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Retiradas.RegistroDeVolume", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CidadaoId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CriadoEmUtc")
@@ -970,6 +1196,9 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CidadaoId")
+                        .HasDatabaseName("IX_RegistroVolume_CidadaoId");
 
                     b.HasIndex("OperadorUsuarioId");
 
@@ -1609,8 +1838,84 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Fotos.FotoDePonto", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AutorUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("DecididoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.PontoDeColeta", null)
+                        .WithMany()
+                        .HasForeignKey("PontoColetaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.CodigoDoCidadao", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CidadaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.FatorDePontos", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.TipoResiduo", null)
+                        .WithMany()
+                        .HasForeignKey("TipoResiduoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.LancamentoDePontos", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CidadaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Retiradas.RegistroDeVolume", null)
+                        .WithMany()
+                        .HasForeignKey("RegistroVolumeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Retiradas.RegistroDeVolume", b =>
                 {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CidadaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
                         .WithMany()
                         .HasForeignKey("OperadorUsuarioId")

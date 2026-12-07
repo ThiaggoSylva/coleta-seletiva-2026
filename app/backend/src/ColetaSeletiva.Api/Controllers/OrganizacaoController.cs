@@ -1,6 +1,7 @@
 using ColetaSeletiva.Api.Erros;
 using ColetaSeletiva.Api.Seguranca;
 using ColetaSeletiva.Application.PerfilDaOrganizacao;
+using ColetaSeletiva.Application.Pontos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,6 +18,8 @@ public sealed class OrganizacaoController : ControllerBase
     private readonly DefinirPeriodosHandler _definirPeriodos;
     private readonly DefinirTiposHabilitadosHandler _definirTipos;
     private readonly DefinirPublicacaoHandler _definirPublicacao;
+    private readonly ListarFatoresDePontosHandler _listarFatores;
+    private readonly DefinirFatoresDePontosHandler _definirFatores;
 
     public OrganizacaoController(
         ObterPerfilDaOrganizacaoHandler obterPerfil,
@@ -24,7 +27,9 @@ public sealed class OrganizacaoController : ControllerBase
         DefinirMunicipiosHandler definirMunicipios,
         DefinirPeriodosHandler definirPeriodos,
         DefinirTiposHabilitadosHandler definirTipos,
-        DefinirPublicacaoHandler definirPublicacao)
+        DefinirPublicacaoHandler definirPublicacao,
+        ListarFatoresDePontosHandler listarFatores,
+        DefinirFatoresDePontosHandler definirFatores)
     {
         _obterPerfil = obterPerfil;
         _atualizarPerfil = atualizarPerfil;
@@ -32,6 +37,45 @@ public sealed class OrganizacaoController : ControllerBase
         _definirPeriodos = definirPeriodos;
         _definirTipos = definirTipos;
         _definirPublicacao = definirPublicacao;
+        _listarFatores = listarFatores;
+        _definirFatores = definirFatores;
+    }
+
+    [HttpGet("fatores-pontos")]
+    [ProducesResponseType<IReadOnlyList<FatorDePontosResposta>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListarFatoresDePontos(CancellationToken cancellationToken)
+    {
+        var resultado = await _listarFatores.ExecutarAsync(cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
+    }
+
+    /// <summary>
+    /// Define o fator de um tipo habilitado; o fator anterior é encerrado e substituído,
+    /// nunca editado (RF-04; RN-01; DT-45).
+    /// </summary>
+    [HttpPut("fatores-pontos")]
+    [ProducesResponseType<IReadOnlyList<FatorDePontosResposta>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DefinirFatoresDePontos(
+        DefinirFatoresDePontosEntrada entrada,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _definirFatores.ExecutarAsync(
+            entrada,
+            Request.ObterCorrelacaoId(),
+            cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
     }
 
     [HttpGet]

@@ -19,6 +19,19 @@ export const CIDADAO_ROUTES: Routes = [
       import('./emails/preferencias-email.page').then((m) => m.PreferenciasEmailPage),
   },
   {
+    path: 'pontos',
+    pathMatch: 'full',
+    canActivate: [autenticadoGuard, primeiroAcessoGuard, papelGuard('Cidadao')],
+    loadComponent: () => import('./pontos/extrato-pontos.page').then((m) => m.ExtratoDePontosPage),
+  },
+  {
+    path: 'codigo',
+    pathMatch: 'full',
+    canActivate: [autenticadoGuard, primeiroAcessoGuard, papelGuard('Cidadao')],
+    loadComponent: () =>
+      import('./pontos/codigo-do-cidadao.page').then((m) => m.CodigoDoCidadaoPage),
+  },
+  {
     path: 'retiradas',
     pathMatch: 'full',
     canActivate: [autenticadoGuard, primeiroAcessoGuard, papelGuard('Cidadao')],

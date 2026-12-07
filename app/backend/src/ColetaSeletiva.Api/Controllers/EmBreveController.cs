@@ -34,15 +34,6 @@ public sealed class EmBreveController : ControllerBase
         return Ok(_consultar.Listar());
     }
 
-    [HttpGet("extrato-pontos")]
-    [Authorize(Policy = PoliticasDeAcesso.SomenteCidadao)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status501NotImplemented)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public IActionResult ExtratoPontos() => Detalhe("extrato-pontos");
-
     [HttpGet("rotas-coletor")]
     [Authorize(Policy = PoliticasDeAcesso.SomenteEquipeDaOrganizacao)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]

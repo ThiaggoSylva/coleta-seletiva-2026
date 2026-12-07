@@ -45,6 +45,14 @@ import { AuthService } from '../../../core/auth/auth.service';
             </a>
           </li>
           <li>
+            <a
+              routerLink="/organizacao/fatores-pontos"
+              class="font-medium text-emerald-700 underline"
+            >
+              Fatores de pontos
+            </a>
+          </li>
+          <li>
             <a routerLink="/organizacao/equipe" class="font-medium text-emerald-700 underline">
               Equipe
             </a>

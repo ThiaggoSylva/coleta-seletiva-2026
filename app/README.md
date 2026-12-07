@@ -240,6 +240,25 @@ O link de cancelamento é assinado com chave derivada de `Jwt:SigningKey`; não 
 Mensagens com falha ficam em `MensagemEmail.Estado = 'Erro'`, preservadas para nova tentativa ou
 inspeção. Nenhum e-mail contém endereço completo, CEP ou telefone do cidadão.
 
+### Fotos dos pontos (F8-B)
+
+As fotos ficam em uma pasta configurada **fora de `wwwroot`** e são servidas pela API apenas
+quando aprovadas. A pasta precisa existir com permissão de escrita do processo da API e entrar no
+backup; nenhum arquivo original é preservado — o upload é validado, reencodado sem EXIF/GPS e
+gravado com nome opaco gerado pelo servidor.
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `Fotos__Pasta` | `dados/fotos` | Pasta de armazenamento, fora de `wwwroot` |
+| `Fotos__QuantidadeMaximaPorPonto` | `6` | Fotos pendentes + aprovadas por ponto |
+| `Fotos__TamanhoMaximoEmBytes` | `5242880` | Limite do arquivo depois do reencode |
+| `Fotos__LarguraMaxima` / `Fotos__AlturaMaxima` | `8000` | Dimensões máximas em pixels |
+| `Fotos__LadoMinimo` | `200` | Menor lado aceito em pixels |
+
+Formatos aceitos: JPEG e PNG. `POST /api/v1/pontos/{pontoId}/fotos` grava como `Pendente`;
+somente o Administrador aprova, rejeita ou remove, e a remoção é lógica com efeito imediato no
+público. A limpeza de arquivos órfãos não é automática nesta fase.
+
 ### Testes E2E
 
 Com o banco preparado e as credenciais da API configuradas:

@@ -1,6 +1,8 @@
 using System.Text;
 using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.ConsultaPublica;
+using ColetaSeletiva.Application.Fotos;
+using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Infrastructure.Seguranca;
 
 namespace ColetaSeletiva.Api.Configuration;
@@ -17,6 +19,8 @@ public static class StartupConfiguration
     private const string JwtSectionName = "Jwt";
     private const string LimitesDeTaxaSectionName = "LimitesDeTaxa";
     private const string FontesPublicasSectionName = "FontesPublicas:Pontos";
+    private const string NiveisSectionName = "Pontos:Niveis";
+    private const string FotosSectionName = "Fotos";
 
     public static void Validate(IConfiguration configuration)
     {
@@ -32,6 +36,11 @@ public static class StartupConfiguration
         ValidateOrigemPermitida(configuration);
         _ = CriarConfiguracaoDeLimitesDeTaxa(configuration);
         _ = CriarOpcoesDaFontePublica(configuration);
+        _ = CriarOpcoesDeFotos(configuration);
+
+        // Faixa inválida impede a inicialização e nenhuma faixa inconsistente é gravada
+        // (RF-07; RN-04; DT-46).
+        _ = CriarConfiguracaoDeNiveis(configuration);
     }
 
     public static JwtSettings CriarJwtSettings(IConfiguration configuration)
@@ -104,6 +113,58 @@ public static class StartupConfiguration
             MaximoDePontos: secao.GetValue("MaximoDePontos", padrao.MaximoDePontos));
     }
 
+    /// <summary>
+    /// Lê a pasta e os limites de foto. A pasta deve ficar fora de <c>wwwroot</c> e os
+    /// limites são validados antes de a API começar a ouvir (RF-09; DT-48).
+    /// </summary>
+    public static OpcoesDeFotos CriarOpcoesDeFotos(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var secao = configuration.GetSection(FotosSectionName);
+        var padrao = new OpcoesDeFotos();
+
+        var opcoes = new OpcoesDeFotos
+        {
+            Pasta = secao["Pasta"] ?? padrao.Pasta,
+            QuantidadeMaximaPorPonto = secao.GetValue(
+                "QuantidadeMaximaPorPonto",
+                padrao.QuantidadeMaximaPorPonto),
+            TamanhoMaximoEmBytes = secao.GetValue(
+                "TamanhoMaximoEmBytes",
+                padrao.TamanhoMaximoEmBytes),
+            LarguraMaxima = secao.GetValue("LarguraMaxima", padrao.LarguraMaxima),
+            AlturaMaxima = secao.GetValue("AlturaMaxima", padrao.AlturaMaxima),
+            LadoMinimo = secao.GetValue("LadoMinimo", padrao.LadoMinimo),
+        };
+
+        opcoes.Validar();
+
+        return opcoes;
+    }
+
+    /// <summary>
+    /// Lê as faixas de nível semeadas pela plataforma. A lista vazia é válida e significa
+    /// que nenhuma faixa é semeada; os valores nunca ficam fixos no código (RF-07; DT-46).
+    /// </summary>
+    public static ConfiguracaoDeNiveis CriarConfiguracaoDeNiveis(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var faixas = configuration
+            .GetSection(NiveisSectionName)
+            .GetChildren()
+            .Select(filho => new FaixaDeNivelConfigurada(
+                Nome: filho["Nome"]?.Trim() ?? string.Empty,
+                PontosMinimos: filho.GetValue("PontosMinimos", -1)))
+            .ToList();
+
+        var configuracao = new ConfiguracaoDeNiveis(faixas);
+        configuracao.Validar();
+
+        return configuracao;
+    }
+
     public static ConfiguracaoDeLimitesDeTaxa CriarConfiguracaoDeLimitesDeTaxa(
         IConfiguration configuration)
     {
@@ -113,7 +174,8 @@ public static class StartupConfiguration
             Login: LerLimiteDeTaxa(configuration, "Login", padraoDeTentativas: 5),
             Refresh: LerLimiteDeTaxa(configuration, "Refresh", padraoDeTentativas: 30),
             Cadastro: LerLimiteDeTaxa(configuration, "Cadastro", padraoDeTentativas: 5),
-            ConsultaPublica: LerLimiteDeTaxa(configuration, "ConsultaPublica", padraoDeTentativas: 60));
+            ConsultaPublica: LerLimiteDeTaxa(configuration, "ConsultaPublica", padraoDeTentativas: 60),
+            Identificacao: LerLimiteDeTaxa(configuration, "Identificacao", padraoDeTentativas: 30));
     }
 
     private static ConfiguracaoDeLimiteDeTaxa LerLimiteDeTaxa(

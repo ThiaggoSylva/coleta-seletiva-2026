@@ -1,4 +1,5 @@
 using ColetaSeletiva.Application.Erros;
+using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Retiradas;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Domain.Retiradas;
@@ -13,11 +14,19 @@ internal sealed class VolumesService : IVolumes
 {
     private readonly ColetaSeletivaDbContext _dbContext;
     private readonly TimeProvider _relogio;
+    private readonly ICreditosDePontos _creditosDePontos;
+    private readonly ICodigosDeCidadao _codigosDeCidadao;
 
-    public VolumesService(ColetaSeletivaDbContext dbContext, TimeProvider relogio)
+    public VolumesService(
+        ColetaSeletivaDbContext dbContext,
+        TimeProvider relogio,
+        ICreditosDePontos creditosDePontos,
+        ICodigosDeCidadao codigosDeCidadao)
     {
         _dbContext = dbContext;
         _relogio = relogio;
+        _creditosDePontos = creditosDePontos;
+        _codigosDeCidadao = codigosDeCidadao;
     }
 
     public async Task<PaginaDeVolumes> ListarAsync(
@@ -173,6 +182,23 @@ internal sealed class VolumesService : IVolumes
         var fuso = FusoDaOrganizacao.Obter(organizacao);
         var dataLocal = FusoDaOrganizacao.DataLocal(fuso, ocorridoEm);
 
+        // Só credita com cidadão identificado pelo código ativo; sem código o recebimento
+        // continua valendo para o controle de volume, mas não gera pontos (RN-03; DT-47).
+        Guid? cidadaoId = null;
+        if (!string.IsNullOrWhiteSpace(entrada.CodigoCidadao))
+        {
+            var identificacao = await _codigosDeCidadao.IdentificarAsync(
+                entrada.CodigoCidadao,
+                cancellationToken);
+
+            if (identificacao.IsFailed)
+            {
+                return Result.Fail<VolumeResposta>(identificacao.Errors);
+            }
+
+            cidadaoId = identificacao.Value.CidadaoId;
+        }
+
         var volume = RegistroDeVolume.CriarRecebimento(
             organizacaoId,
             entrada.TipoResiduoId,
@@ -181,9 +207,19 @@ internal sealed class VolumesService : IVolumes
             operadorUsuarioId,
             operadorNome,
             ocorridoEm,
-            dataLocal);
+            dataLocal,
+            cidadaoId);
 
         _dbContext.RegistrosDeVolume.Add(volume);
+
+        // Volume e lançamento são persistidos no mesmo SaveChanges, na mesma transação
+        // (RF-05; RN-01; DT-45).
+        await _creditosDePontos.AdicionarCreditoDoVolumeAsync(
+            volume,
+            cidadaoId,
+            operadorUsuarioId,
+            cancellationToken);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Ok(await MapearAsync(volume, cancellationToken));
@@ -227,6 +263,8 @@ internal sealed class VolumesService : IVolumes
                 new ErroDeAcessoNegado("Operador não encontrado na organização."));
         }
 
+        // A transação é gerenciada pelo handler (ExecutarComAuditoriaAsync); aqui apenas
+        // adquirimos o lock de linha dentro da transação já ativa (evita transação aninhada).
         await _dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT 1 FROM [RegistroVolume] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {volumeId}",
             cancellationToken);
@@ -238,7 +276,8 @@ internal sealed class VolumesService : IVolumes
             .SumAsync(volume => (decimal?)volume.Quantidade, cancellationToken) ?? 0m;
 
         var totalAtual = original.Quantidade + ajustesExistentes;
-        if (totalAtual + entrada.Quantidade < 0)
+        var totalAposAjuste = totalAtual + entrada.Quantidade;
+        if (totalAposAjuste < 0)
         {
             return Result.Fail<VolumeResposta>(
                 new ErroDeConflito(
@@ -266,6 +305,14 @@ internal sealed class VolumesService : IVolumes
             entrada.Motivo);
 
         _dbContext.RegistrosDeVolume.Add(ajuste);
+
+        await _creditosDePontos.AdicionarCorrecaoDoAjusteAsync(
+            original,
+            ajuste,
+            totalAposAjuste,
+            operadorUsuarioId,
+            cancellationToken);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Ok(await MapearAsync(ajuste, cancellationToken));

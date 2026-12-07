@@ -16,13 +16,6 @@ interface ExpectativaDeModulo {
 }
 
 const MODULOS: Record<string, ExpectativaDeModulo> = {
-  extratoPontos: {
-    rota: '/em-breve/extrato-pontos',
-    titulo: 'Extrato de pontos',
-    descricao:
-      'Consulta do histórico de pontos de reconhecimento obtidos e utilizados pelo cidadão.',
-    fase: 'F8',
-  },
   rotasColetor: {
     rota: '/em-breve/rotas-coletor',
     titulo: 'Rotas do coletor',
@@ -79,7 +72,7 @@ test('visitante abre transparência e impacto pelo rodapé, sem formulário ou r
   await verificarPaginaEmBreve(page, MODULOS.transparenciaImpacto);
 });
 
-test('cidadão abre preferências de e-mail e extrato de pontos', async ({ page }) => {
+test('cidadão abre preferências de e-mail, extrato de pontos e código', async ({ page }) => {
   const cidadao = dadosDoCidadao();
   await cadastrarCidadao(page, cidadao);
   await entrar(page, cidadao.email);
@@ -95,7 +88,16 @@ test('cidadão abre preferências de e-mail e extrato de pontos', async ({ page 
   // recarga completa é verificada em acesso.spec.ts, onde a falha de refresh
   // fica atribuída ao fluxo certo em vez de derrubar a navegação.
   await page.getByRole('link', { name: 'Extrato de pontos' }).click();
-  await verificarConteudoEmBreve(page, MODULOS.extratoPontos);
+  await expect(page).toHaveURL(/\/cidadao\/pontos$/);
+  await expect(page.getByRole('heading', { name: 'Meus pontos' })).toBeVisible();
+
+  await page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('link', { name: 'Meu código' })
+    .click();
+  await expect(page).toHaveURL(/\/cidadao\/codigo$/);
+  await expect(page.getByRole('heading', { name: 'Meu código' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /QR do código/ })).toBeVisible();
 });
 
 test('administrador abre rotas do coletor', async ({ page }) => {
@@ -108,7 +110,7 @@ test('administrador abre rotas do coletor', async ({ page }) => {
 });
 
 test('módulos protegidos redirecionam visitante para o login com retorno', async ({ page }) => {
-  for (const modulo of [MODULOS.extratoPontos, MODULOS.rotasColetor]) {
+  for (const modulo of [MODULOS.rotasColetor]) {
     await page.goto(modulo.rota);
     await expect(page).toHaveURL(
       new RegExp(`\\/acesso\\/login\\?returnUrl=${modulo.rota.replaceAll('/', '%2F')}$`),
@@ -136,7 +138,8 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   await entrar(page, cidadao.email);
   const linksCidadao = await links();
   expect(linksCidadao).toContain('/cidadao/preferencias-email');
-  expect(linksCidadao).toContain(MODULOS.extratoPontos.rota);
+  expect(linksCidadao).toContain('/cidadao/pontos');
+  expect(linksCidadao).toContain('/cidadao/codigo');
   expect(linksCidadao).not.toContain(MODULOS.rotasColetor.rota);
 
   await sair(page);
@@ -146,6 +149,7 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   await entrar(page, organizacao.usuario);
   const linksAdmin = await links();
   expect(linksAdmin).toContain(MODULOS.rotasColetor.rota);
+  expect(linksAdmin).toContain('/organizacao/fatores-pontos');
   expect(linksAdmin).not.toContain('/cidadao/preferencias-email');
-  expect(linksAdmin).not.toContain(MODULOS.extratoPontos.rota);
+  expect(linksAdmin).not.toContain('/cidadao/pontos');
 });

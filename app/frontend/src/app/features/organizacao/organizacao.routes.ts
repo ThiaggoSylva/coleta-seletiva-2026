@@ -36,6 +36,17 @@ export const ORGANIZACAO_ROUTES: Routes = [
     loadComponent: () => import('./pontos/pontos.page').then((m) => m.PontosPage),
   },
   {
+    path: 'pontos/:id/fotos',
+    canActivate: [autenticadoGuard, primeiroAcessoGuard, papelGuard('Administrador', 'Operador')],
+    loadComponent: () => import('./pontos/fotos-ponto.page').then((m) => m.FotosDePontoPage),
+  },
+  {
+    path: 'fatores-pontos',
+    pathMatch: 'full',
+    canActivate: GUARDAS_DE_ADMINISTRADOR,
+    loadComponent: () => import('./pontos/fatores-pontos.page').then((m) => m.FatoresDePontosPage),
+  },
+  {
     path: 'pontos/novo',
     canActivate: GUARDAS_DE_ADMINISTRADOR,
     loadComponent: () => import('./pontos/ponto.page').then((m) => m.PontoPage),

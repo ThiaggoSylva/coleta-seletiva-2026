@@ -14,15 +14,6 @@ export interface ModuloEmBreve {
 
 export const CATALOGO_DE_PLACEHOLDERS: readonly ModuloEmBreve[] = [
   {
-    id: 'extrato-pontos',
-    titulo: 'Extrato de pontos',
-    descricao:
-      'Consulta do histórico de pontos de reconhecimento obtidos e utilizados pelo cidadão.',
-    fase: 'F8',
-    rota: '/em-breve/extrato-pontos',
-    situacao: 'em_breve',
-  },
-  {
     id: 'rotas-coletor',
     titulo: 'Rotas do coletor',
     descricao:

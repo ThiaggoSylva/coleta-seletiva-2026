@@ -5,6 +5,7 @@ using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.Auditoria;
 using ColetaSeletiva.Application.Catalogo;
 using ColetaSeletiva.Application.ConsultaPublica;
+using ColetaSeletiva.Application.Fotos;
 using ColetaSeletiva.Application.PerfilDaOrganizacao;
 using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Persistencia;
@@ -14,6 +15,7 @@ using ColetaSeletiva.Infrastructure.Acesso;
 using ColetaSeletiva.Infrastructure.AuditoriaDeEventos;
 using ColetaSeletiva.Infrastructure.Catalogo;
 using ColetaSeletiva.Infrastructure.ConsultaPublica;
+using ColetaSeletiva.Infrastructure.Fotos;
 using ColetaSeletiva.Infrastructure.FontesPublicas;
 using ColetaSeletiva.Infrastructure.Importacao;
 using ColetaSeletiva.Infrastructure.Perfis;
@@ -37,12 +39,20 @@ public static class InfrastructureServiceCollectionExtensions
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         string connectionString,
-        OpcoesDaFontePublica? opcoesDaFontePublica = null)
+        OpcoesDaFontePublica? opcoesDaFontePublica = null,
+        OpcoesDeFotos? opcoesDeFotos = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         services.AddFontesPublicasDePontos(opcoesDaFontePublica ?? new OpcoesDaFontePublica());
+
+        var fotos = opcoesDeFotos ?? new OpcoesDeFotos();
+        fotos.Validar();
+        services.AddSingleton(fotos);
+        services.AddSingleton<IValidadorDeImagem, ValidadorDeImagemComSkia>();
+        services.AddSingleton<IArmazenamentoDeFotos, ArmazenamentoDeFotosEmPasta>();
+        services.AddScoped<IFotosDePontos, FotosDePontosService>();
 
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(provedor =>
@@ -67,6 +77,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IRetiradas, RetiradasService>();
         services.AddScoped<IDisponibilidadeDeRetirada, DisponibilidadeDeRetiradaService>();
         services.AddScoped<IVolumes, VolumesService>();
+        services.AddScoped<ICreditosDePontos, CreditosDePontos>();
+        services.AddScoped<IExtratoDePontos, ExtratoDePontosService>();
+        services.AddScoped<IFatoresDePontos, FatoresDePontosService>();
+        services.AddScoped<ICodigosDeCidadao, CodigosDeCidadaoService>();
         services.AddScoped<IPainelDeVolumes, PainelDeVolumesService>();
         services.AddScoped<INotificacoes, NotificacoesService>();
         services.AddScoped<IConsultaPublicaDePontos, ConsultaPublicaDePontos>();

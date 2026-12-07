@@ -65,6 +65,12 @@
           >
             Painel
           </a>
+          <a
+            routerLink="/organizacao/fatores-pontos"
+            class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            Fatores de pontos
+          </a>
         }
         @if (auth.possuiPapel('Administrador', 'Operador') && !auth.trocaSenhaPendente()) {
           <a
@@ -94,10 +100,16 @@
             Preferências de e-mail
           </a>
           <a
-            routerLink="/em-breve/extrato-pontos"
+            routerLink="/cidadao/pontos"
             class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
           >
             Extrato de pontos
+          </a>
+          <a
+            routerLink="/cidadao/codigo"
+            class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            Meu código
           </a>
         }
         <a

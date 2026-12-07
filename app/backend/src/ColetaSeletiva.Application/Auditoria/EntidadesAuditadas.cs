@@ -13,4 +13,7 @@ public static class EntidadesAuditadas
     public const string BloqueioData = "BloqueioData";
     public const string SolicitacaoRetirada = "SolicitacaoRetirada";
     public const string RegistroVolume = "RegistroVolume";
+    public const string FatorDePontos = "FatorPontos";
+    public const string LancamentoPontos = "LancamentoPontos";
+    public const string FotoPonto = "FotoPonto";
 }

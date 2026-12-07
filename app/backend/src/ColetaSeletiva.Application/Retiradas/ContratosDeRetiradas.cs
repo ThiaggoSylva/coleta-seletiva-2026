@@ -158,11 +158,16 @@ public sealed record BloqueioDeDataResposta(
     Guid CriadoPorUsuarioId,
     DateTimeOffset CriadoEmUtc);
 
+/// <summary>
+/// Recebimento em ponto. O código do cidadão é opcional: sem ele o volume é gravado sem
+/// crédito de pontos (RF-05, RF-06; RN-03; DT-47).
+/// </summary>
 public sealed record RegistrarRecebimentoEntrada(
     Guid PontoId,
     Guid TipoResiduoId,
     decimal Quantidade,
-    DateTimeOffset? OcorridoEmUtc = null);
+    DateTimeOffset? OcorridoEmUtc = null,
+    string? CodigoCidadao = null);
 
 public sealed record AjustarVolumeEntrada(
     decimal Quantidade,
