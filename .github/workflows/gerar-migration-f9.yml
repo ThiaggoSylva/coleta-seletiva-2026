@@ -37,9 +37,293 @@ jobs:
       - name: Escrever trechos de código
         run: |
           cat > /tmp/rota-configuration.cs <<'CS'
-          usando
+          using ColetaSeletiva.Domain.Entidades;
+          using ColetaSeletiva.Domain.Retiradas;
+          using ColetaSeletiva.Infrastructure.Identidade;
+          using Microsoft.EntityFrameworkCore;
+          using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+          namespace ColetaSeletiva.Infrastructure.Persistencia.Configuracoes;
+
+          internal sealed class RotaConfiguration : IEntityTypeConfiguration<Rota>
+          {
+              public void Configure(EntityTypeBuilder<Rota> builder)
+              {
+                  builder.ToTable("Rota");
+                  builder.HasKey(rota => rota.Id);
+                  builder.Property(rota => rota.Id).ValueGeneratedNever();
+                  builder.Property(rota => rota.OrganizacaoId).IsRequired();
+                  builder.Property(rota => rota.DataLocal).HasColumnType("date").IsRequired();
+                  builder
+                      .Property(rota => rota.Periodo)
+                      .HasConversion<string>()
+                      .HasMaxLength(20)
+                      .IsRequired();
+                  builder.Property(rota => rota.ColetorUsuarioId);
+                  builder
+                      .Property(rota => rota.Estado)
+                      .HasConversion<string>()
+                      .HasMaxLength(20)
+                      .IsRequired();
+                  builder.Property(rota => rota.CriadoEmUtc).IsRequired();
+                  builder.Property(rota => rota.AtualizadoEmUtc).IsRequired();
+                  builder.Property(rota => rota.IniciadaEmUtc);
+                  builder.Property(rota => rota.ConcluidaEmUtc);
+                  builder.Property(rota => rota.CanceladaEmUtc);
+                  builder.Property(rota => rota.Versao).IsRowVersion();
+
+                  builder
+                      .HasIndex(rota => new { rota.OrganizacaoId, rota.DataLocal, rota.Periodo })
+                      .HasDatabaseName("IX_Rota_Organizacao_Data_Periodo");
+
+                  builder
+                      .HasIndex(rota => new { rota.ColetorUsuarioId, rota.Estado })
+                      .HasDatabaseName("IX_Rota_Coletor_Estado");
+
+                  builder
+                      .HasOne<Organizacao>()
+                      .WithMany()
+                      .HasForeignKey(rota => rota.OrganizacaoId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                  builder
+                      .HasOne<Usuario>()
+                      .WithMany()
+                      .HasForeignKey(rota => rota.ColetorUsuarioId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                  builder
+                      .HasMany(rota => rota.Itens)
+                      .WithOne()
+                      .HasForeignKey(item => item.RotaId)
+                      .OnDelete(DeleteBehavior.Cascade);
+              }
+          }
+
+          internal sealed class RotaItemConfiguration : IEntityTypeConfiguration<RotaItem>
+          {
+              public void Configure(EntityTypeBuilder<RotaItem> builder)
+              {
+                  builder.ToTable("RotaItem");
+                  builder.HasKey(item => item.Id);
+                  builder.Property(item => item.Id).ValueGeneratedNever();
+                  builder.Property(item => item.RotaId).IsRequired();
+                  builder.Property(item => item.SolicitacaoDeRetiradaId).IsRequired();
+                  builder.Property(item => item.Ordem).IsRequired();
+                  builder
+                      .Property(item => item.OrigemDaOrdem)
+                      .HasConversion<string>()
+                      .HasMaxLength(20)
+                      .IsRequired();
+                  builder.Property(item => item.Ativa).IsRequired();
+
+                  // Uma retirada pertence a no máximo uma rota ativa (RN-06; DT-28).
+                  builder
+                      .HasIndex(item => item.SolicitacaoDeRetiradaId)
+                      .HasDatabaseName("UX_RotaItem_SolicitacaoDeRetiradaId")
+                      .IsUnique()
+                      .HasFilter("[Ativa] = 1");
+
+                  builder
+                      .HasIndex(item => new { item.RotaId, item.Ordem })
+                      .HasDatabaseName("UX_RotaItem_RotaId_Ordem")
+                      .IsUnique();
+
+                  builder
+                      .HasOne<SolicitacaoDeRetirada>()
+                      .WithMany()
+                      .HasForeignKey(item => item.SolicitacaoDeRetiradaId)
+                      .OnDelete(DeleteBehavior.Restrict);
+              }
+          }
+          CS
+
+          cat > /tmp/dbsets.cs <<'CS'
+              public DbSet<Rota> Rotas => Set<Rota>();
+
+              public DbSet<RotaItem> RotaItens => Set<RotaItem>();
+          CS
+
+          cat > /tmp/filtro.cs <<'CS'
+                  builder.Entity<Rota>().HasQueryFilter(rota =>
+                      !_tenantContext.Autenticado
+                      || (_tenantContext.EscopoValido
+                          && !_tenantContext.EhCidadao
+                          && _tenantContext.OrganizacaoId != null
+                          && rota.OrganizacaoId == _tenantContext.OrganizacaoId));
+
+          CS
+
+          cat > /tmp/teste-rota.cs <<'CS'
+              [TestMethod]
+              public async Task Migration_da_rota_cria_tabelas_indices_e_reverte()
+              {
+                  var connectionString = await SqlServerTestDatabase.ObterConnectionStringAsync(NomeBanco);
+
+                  var servicos = new ServiceCollection();
+                  servicos.AddLogging();
+                  servicos.AddInfrastructure(connectionString);
+                  servicos.AdicionarEmailsParaTestes();
+                  await using var provedor = servicos.BuildServiceProvider();
+                  await using var escopo = provedor.CreateAsyncScope();
+                  var contexto = escopo.ServiceProvider.GetRequiredService<ColetaSeletivaDbContext>();
+
+                  await contexto.Database.EnsureDeletedAsync();
+                  try
+                  {
+                      await contexto.Database.MigrateAsync();
+
+                      var tabelas = await ConsultarTabelasAsync(contexto);
+                      CollectionAssert.Contains(tabelas, "Rota");
+                      CollectionAssert.Contains(tabelas, "RotaItem");
+
+                      var indices = await ConsultarIndicesDaRotaAsync(contexto);
+                      var indiceAtivo = indices.Single(
+                          indice => indice.Nome == "UX_RotaItem_SolicitacaoDeRetiradaId");
+                      Assert.IsTrue(indiceAtivo.Unico, "O índice da rota ativa deve ser único.");
+                      StringAssert.Contains(
+                          indiceAtivo.Filtro,
+                          "[Ativa]",
+                          "O índice da rota ativa deve ser filtrado por item ativo.");
+
+                      var indiceOrdem = indices.Single(
+                          indice => indice.Nome == "UX_RotaItem_RotaId_Ordem");
+                      Assert.IsTrue(indiceOrdem.Unico);
+
+                      var colunasRowVersion = await ConsultarColunasRowVersionAsync(contexto);
+                      CollectionAssert.Contains(colunasRowVersion, "Rota.Versao");
+
+                      var migrador = contexto.Database.GetService<IMigrator>();
+                      await migrador.MigrateAsync("20261206142633_F8BFotosDosPontos");
+
+                      tabelas = await ConsultarTabelasAsync(contexto);
+                      CollectionAssert.DoesNotContain(tabelas, "RotaItem");
+                      CollectionAssert.DoesNotContain(tabelas, "Rota");
+
+                      await migrador.MigrateAsync();
+
+                      tabelas = await ConsultarTabelasAsync(contexto);
+                      CollectionAssert.Contains(tabelas, "Rota");
+                      CollectionAssert.Contains(tabelas, "RotaItem");
+                  }
+                  finally
+                  {
+                      await contexto.Database.EnsureDeletedAsync();
+                  }
+              }
+
+              private static async Task<List<Indice>> ConsultarIndicesDaRotaAsync(
+                  ColetaSeletivaDbContext contexto)
+              {
+                  var conexao = contexto.Database.GetDbConnection();
+                  if (conexao.State != ConnectionState.Open)
+                  {
+                      await conexao.OpenAsync();
+                  }
+
+                  await using var comando = conexao.CreateCommand();
+                  comando.CommandText =
+                      """
+                      SELECT indices.name, indices.is_unique, indices.filter_definition
+                      FROM sys.indexes AS indices
+                      JOIN sys.tables AS tabelas ON tabelas.object_id = indices.object_id
+                      WHERE tabelas.name IN ('Rota', 'RotaItem')
+                        AND indices.name LIKE 'UX[_]%'
+                      ORDER BY indices.name;
+                      """;
+
+                  var indices = new List<Indice>();
+                  await using var leitor = await comando.ExecuteReaderAsync();
+                  while (await leitor.ReadAsync())
+                  {
+                      indices.Add(
+                          new Indice(
+                              leitor.GetString(0),
+                              leitor.GetBoolean(1),
+                              leitor.IsDBNull(2) ? null : leitor.GetString(2)));
+                  }
+
+                  return indices;
+              }
+
           CS
 
       - name: Aplicar alterações
         run: |
-          echo pronto
+          python3 - <<'PY'
+          from pathlib import Path
+
+          contexto = Path(
+              "app/backend/src/ColetaSeletiva.Infrastructure/Persistencia/ColetaSeletivaDbContext.cs"
+          )
+          testes = Path(
+              "app/backend/tests/ColetaSeletiva.IntegrationTests/Persistence/MigrationsTests.cs"
+          )
+          tarefas = Path("openspec/changes/f9-coletor-rotas-offline/tasks.md")
+
+
+          def substituir_uma_vez(arquivo, antigo, novo):
+              texto = arquivo.read_text(encoding="utf-8")
+              if texto.count(antigo) != 1:
+                  raise SystemExit(f"Âncora inesperada em {arquivo}: {antigo!r}")
+              arquivo.write_text(texto.replace(antigo, novo), encoding="utf-8")
+
+
+          ancora_dbsets = (
+              "    public DbSet<RegistroDeVolume> RegistrosDeVolume => Set<RegistroDeVolume>();\n"
+          )
+          dbsets = Path("/tmp/dbsets.cs").read_text(encoding="utf-8")
+          substituir_uma_vez(contexto, ancora_dbsets, ancora_dbsets + "\n" + dbsets)
+
+          ancora_filtro = "        builder.Entity<FatorDePontos>().HasQueryFilter(fator =>"
+          filtro = Path("/tmp/filtro.cs").read_text(encoding="utf-8")
+          substituir_uma_vez(contexto, ancora_filtro, filtro + ancora_filtro)
+
+          substituir_uma_vez(
+              testes,
+              "using Microsoft.EntityFrameworkCore;\nusing Microsoft.Extensions.DependencyInjection;",
+              "using Microsoft.EntityFrameworkCore;\n"
+              "using Microsoft.EntityFrameworkCore.Infrastructure;\n"
+              "using Microsoft.EntityFrameworkCore.Migrations;\n"
+              "using Microsoft.Extensions.DependencyInjection;",
+          )
+
+          ancora_testes = (
+              "    private static async Task<List<string>> ConsultarTabelasAsync("
+              "ColetaSeletivaDbContext contexto)"
+          )
+          teste = Path("/tmp/teste-rota.cs").read_text(encoding="utf-8")
+          substituir_uma_vez(testes, ancora_testes, teste + ancora_testes)
+
+          substituir_uma_vez(tarefas, "- [ ] 3.2 Criar", "- [x] 3.2 Criar")
+          substituir_uma_vez(tarefas, "- [ ] 3.3 Gerar", "- [x] 3.3 Gerar")
+          PY
+
+          cp /tmp/rota-configuration.cs app/backend/src/ColetaSeletiva.Infrastructure/Persistencia/Configuracoes/RotaConfiguration.cs
+
+      - name: Gerar migration e verificar
+        working-directory: app/backend
+        run: |
+          export Jwt__SigningKey="$(openssl rand -base64 48)"
+          export ConnectionStrings__ColetaSeletiva="Server=127.0.0.1,1433;Database=ColetaSeletiva;User Id=sa;Password=GeracaoLocal123;Encrypt=True;TrustServerCertificate=True;"
+          dotnet tool restore
+          dotnet restore ColetaSeletiva.slnx --locked-mode
+          dotnet ef migrations add F9RotaEColetor \
+            --project src/ColetaSeletiva.Infrastructure/ColetaSeletiva.Infrastructure.csproj \
+            --startup-project src/ColetaSeletiva.Api/ColetaSeletiva.Api.csproj
+          ls -la src/ColetaSeletiva.Infrastructure/Migrations | tail -5
+          dotnet build ColetaSeletiva.slnx --no-restore
+          dotnet format ColetaSeletiva.slnx --verify-no-changes --no-restore
+
+      - name: Publicar branch do PR
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git reset --quiet origin/main
+          git add app/backend/src/ColetaSeletiva.Infrastructure/Persistencia/Configuracoes/RotaConfiguration.cs
+          git add app/backend/src/ColetaSeletiva.Infrastructure/Persistencia/ColetaSeletivaDbContext.cs
+          git add app/backend/src/ColetaSeletiva.Infrastructure/Migrations
+          git add app/backend/tests/ColetaSeletiva.IntegrationTests/Persistence/MigrationsTests.cs
+          git add openspec/changes/f9-coletor-rotas-offline/tasks.md
+          COMMIT="$(git commit-tree "$(git write-tree)" -p "$(git rev-parse origin/main)" -m "feat(f9): persistir rota e itens com migration aditiva e reversível")"
+          git push origin "$COMMIT:refs/heads/feat/f9-persistencia-rota"
