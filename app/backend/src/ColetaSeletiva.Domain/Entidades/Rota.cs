@@ -135,6 +135,26 @@ public sealed class Rota : IEntidadeDaOrganizacao
     }
 
     /// <summary>
+    /// Afasta temporariamente todas as ordens, para que a reordenação não
+    /// colida com o índice único (RotaId, Ordem) durante a troca (RF-12; DT-28).
+    /// </summary>
+    public void PrepararReordenacao(DateTimeOffset agora)
+    {
+        ExigirAtiva("reordenar");
+
+        var deslocamento = (Itens.Count == 0 ? 0 : Itens.Max(item => item.Ordem))
+            + Itens.Count
+            + 1;
+
+        foreach (var item in Itens)
+        {
+            item.DeslocarOrdem(deslocamento);
+        }
+
+        Atualizar(agora);
+    }
+
+    /// <summary>
     /// Define a ordem dos itens, exigindo que o conjunto informado cubra
     /// exatamente os itens da rota, com ordens únicas de 1 a N (RF-12; DT-28).
     /// </summary>
@@ -333,6 +353,19 @@ public sealed class RotaItem
 
         Ordem = ordem;
         OrigemDaOrdem = origemDaOrdem;
+    }
+
+    internal void DeslocarOrdem(int deslocamento)
+    {
+        if (deslocamento <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(deslocamento),
+                deslocamento,
+                "O deslocamento deve ser positivo.");
+        }
+
+        Ordem += deslocamento;
     }
 
     internal void Desativar()
