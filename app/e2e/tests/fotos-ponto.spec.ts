@@ -16,8 +16,10 @@ async function habilitarMunicipioETipo(page: Page): Promise<void> {
   await page.goto('/organizacao/perfil');
   await expect(page.getByRole('heading', { name: 'Perfil da organização' })).toBeVisible();
 
-  await page.getByLabel('UF', { exact: true }).selectOption('GO');
-  await page.getByLabel('Nome do município').fill('Goiânia');
+  // O <label> do select contém as 27 opções, então getByLabel não casa o nome
+  // acessível; o seletor por papel usa o nome calculado pelo navegador.
+  await page.getByRole('combobox', { name: 'UF', exact: true }).selectOption('GO');
+  await page.getByRole('textbox', { name: 'Nome do município' }).fill('Goiânia');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
 
   const resultado = page.getByRole('listitem').filter({ hasText: 'Goiânia — GO' });
@@ -41,11 +43,11 @@ async function criarPonto(page: Page): Promise<string> {
   const nome = `Ecoponto ${sufixoUnico()}`;
 
   await page.goto('/organizacao/pontos/novo');
-  await page.getByLabel('Nome do ponto').fill(nome);
-  await page.getByLabel('Bairro', { exact: true }).fill('Setor Central');
-  await page.getByLabel('Rua', { exact: true }).fill('Rua 7');
-  await page.getByLabel('Número', { exact: true }).fill('123');
-  await page.getByLabel('CEP', { exact: true }).fill('74000-000');
+  await page.getByRole('textbox', { name: 'Nome do ponto' }).fill(nome);
+  await page.getByRole('textbox', { name: 'Bairro', exact: true }).fill('Setor Central');
+  await page.getByRole('textbox', { name: 'Rua', exact: true }).fill('Rua 7');
+  await page.getByRole('textbox', { name: 'Número', exact: true }).fill('123');
+  await page.getByRole('textbox', { name: 'CEP', exact: true }).fill('74000-000');
 
   const tipo = page.getByRole('checkbox').first();
   await expect(tipo).toBeVisible();
