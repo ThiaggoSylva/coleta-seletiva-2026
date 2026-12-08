@@ -168,8 +168,8 @@ public sealed class Rota : IEntidadeDaOrganizacao
                 "A ordem deve referenciar exatamente os itens da rota, sem repetição.");
         }
 
-        var ordensNomes = ordem.Select(item => item.Ordem).OrderBy(valor => valor).ToList();
-        if (ordensNomes.Where((valor, indice) => valor != indice + 1).Any())
+        var ordens = ordem.Select(item => item.Ordem).OrderBy(valor => valor).ToList();
+        if (ordens.Where((valor, indice) => valor != indice + 1).Any())
         {
             throw new InvalidOperationException(
                 "As ordens devem ser únicas e contínuas, de 1 até a quantidade de itens.");
