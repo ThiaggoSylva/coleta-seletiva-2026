@@ -1,0 +1,61 @@
+name: Diagnóstico integração
+
+on:
+  push:
+    branches: [feat/f9-montagem-ordem-estados]
+    paths:
+      - .github/workflows/diagnostico-integracao.yml
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    name: Diagnóstico (falhas em anotações)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configurar .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: app/backend/global.json
+
+      - name: Restaurar
+        working-directory: app/backend
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+
+      - name: Compilar
+        working-directory: app/backend
+        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release
+
+      - name: Testes de integração com falhas em anotações
+        working-directory: app/backend
+        run: |
+          set +e
+          dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj \
+            --no-build --no-restore --configuration Release \
+            --logger "trx;LogFileName=resultado.trx" > teste.log 2>&1
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+
+          ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for caminho in glob.glob('tests/ColetaSeletiva.IntegrationTests/TestResults/**/resultado.trx', recursive=True):
+              arvore = ET.parse(caminho)
+              for resultado in arvore.getroot().iter('{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult'):
+                  if resultado.get('outcome') != 'Failed':
+                      continue
+                  nome = resultado.get('testName', '?')
+                  erro = resultado.find('.//t:ErrorInfo', ns)
+                  mensagem = ''
+                  if erro is not None:
+                      partes = [(erro.findtext('t:Message', '', ns) or '').strip(),
+                                (erro.findtext('t:StackTrace', '', ns) or '').strip()]
+                      mensagem = ' | '.join(p for p in partes if p)
+                  mensagem = ' '.join(mensagem.split())[:900]
+                  print(f"::error title={nome}::{mensagem}")
+          PY
+          grep -n -E "Failed!|Falhou!|Passed!|Aprovado!" teste.log | tail -5
+          exit 1
