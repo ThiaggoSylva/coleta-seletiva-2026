@@ -259,20 +259,48 @@ internal sealed class RotasService : IRotas
                 new ErroDeValidacao("itens", "Não repita retiradas na ordem."));
         }
 
-        try
-        {
-            rota.DefinirOrdem(
-                entrada.Itens
-                    .Select(item => (item.SolicitacaoDeRetiradaId, item.Ordem))
-                    .ToList(),
-                OrigemDaOrdem.Manual,
-                _relogio.GetUtcNow());
-        }
-        catch (InvalidOperationException excecao)
+        var idsDaRota = rota.Itens
+            .Select(item => item.SolicitacaoDeRetiradaId)
+            .ToList();
+
+        if (entrada.Itens
+            .Any(item => !idsDaRota.Contains(item.SolicitacaoDeRetiradaId)))
         {
             return Result.Fail<RotaResposta>(
-                new ErroDeValidacao("itens", excecao.Message));
+                new ErroDeValidacao("itens", "A ordem deve referenciar apenas itens da rota."));
         }
+
+        var ordens = entrada.Itens
+            .Select(item => item.Ordem)
+            .OrderBy(ordem => ordem)
+            .ToList();
+
+        if (ordens.Where((ordem, indice) => ordem != indice + 1).Any())
+        {
+            return Result.Fail<RotaResposta>(
+                new ErroDeValidacao(
+                    "itens",
+                    "As ordens devem ser únicas e contínuas, de 1 até a quantidade de itens."));
+        }
+
+        var agora = _relogio.GetUtcNow();
+
+        // O índice único (RotaId, Ordem) não aceita trocas diretas: afastamos as
+        // ordens atuais e só então aplicamos a ordem informada (RF-12; DT-28).
+        rota.PrepararReordenacao(agora);
+
+        var afastamento = await SalvarAsync(cancellationToken);
+        if (afastamento.IsFailed)
+        {
+            return Result.Fail<RotaResposta>(afastamento.Errors);
+        }
+
+        rota.DefinirOrdem(
+            entrada.Itens
+                .Select(item => (item.SolicitacaoDeRetiradaId, item.Ordem))
+                .ToList(),
+            OrigemDaOrdem.Manual,
+            agora);
 
         var salvo = await SalvarAsync(cancellationToken);
         if (salvo.IsFailed)
