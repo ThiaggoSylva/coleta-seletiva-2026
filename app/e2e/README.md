@@ -1,8 +1,9 @@
 # Testes E2E
 
-Fluxos Playwright de CA-01 e das partes aplicáveis de CA-02: registro de
+Fluxos Playwright de CA-01 e das partes aplicáveis de CA-02 e CA-04: registro de
 organização e de cidadão, login, primeiro acesso do Operador, gestão de equipe,
-perfil do cidadão e negações entre organizações e cidadãos.
+perfil do cidadão, fotos dos pontos (upload, aprovação e galeria pública) e
+negações entre organizações e cidadãos.
 
 ## Pré-requisitos
 
@@ -42,3 +43,12 @@ desenvolvimento.
 
 Em CI, o workflow sobe o SQL Server, aplica as migrations e define a connection
 string e a chave JWT antes de executar `npm test`.
+
+## Cenário de fotos (J-03)
+
+`tests/fotos-ponto.spec.ts` cobre o ciclo completo de CA-04: envia uma foto real
+de `fixtures/foto-de-ponto.png` (PNG 320x240), confere que ela nasce Pendente e
+não aparece na galeria, aprova como Administrador e valida que um visitante
+anônimo vê a imagem servida por `/api/v1/publico/pontos/{pontoId}/fotos/{fotoId}`
+com o binário realmente carregado. O cenário prepara a própria organização:
+município, tipo de resíduo habilitado, organização publicada e ponto ativo.
