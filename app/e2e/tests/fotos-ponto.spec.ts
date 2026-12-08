@@ -12,6 +12,9 @@ import {
 // decodificação de verdade e exige ao menos 200 pixels em cada lado (DT-48).
 const CAMINHO_DA_FOTO = join(__dirname, '..', 'fixtures', 'foto-de-ponto.png');
 
+// A galeria pública é filha da rota do módulo público: /pontos + pontos/:id.
+const URL_PUBLICA = (pontoId: string) => `/pontos/pontos/${pontoId}`;
+
 async function habilitarMunicipioETipo(page: Page): Promise<void> {
   await page.goto('/organizacao/perfil');
   await expect(page.getByRole('heading', { name: 'Perfil da organização' })).toBeVisible();
@@ -90,7 +93,7 @@ test('equipe envia foto, aprova e a galeria pública passa a exibi-la (J-03)', a
   await expect(fotoPendente.getByText(/KB · image\/png/)).toBeVisible();
 
   await sair(page);
-  await page.goto(`/pontos/${pontoId}`);
+  await page.goto(URL_PUBLICA(pontoId));
   await expect(page.getByText('Nenhuma foto disponível para este ponto.')).toBeVisible();
 
   // Aprovação: somente o Administrador decide e a foto passa a ser pública.
@@ -103,7 +106,7 @@ test('equipe envia foto, aprova e a galeria pública passa a exibi-la (J-03)', a
 
   // Galeria pública: visitante anônimo vê a imagem servida pelo endpoint público.
   await sair(page);
-  await page.goto(`/pontos/${pontoId}`);
+  await page.goto(URL_PUBLICA(pontoId));
   await expect(page.getByRole('heading', { name: 'Fotos do ponto' })).toBeVisible();
 
   const imagem = page.getByRole('img', { name: 'Foto do ponto', exact: true });
