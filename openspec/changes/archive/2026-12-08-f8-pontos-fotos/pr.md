@@ -54,7 +54,7 @@ grupo 5 (mais 2.5–2.7 na parte de fotos). Os grupos 6 e 7 valem para os dois b
 | --- | --- | --- | --- | --- |
 | **CA-02** — papel a 2 pontos/kg e óleo a 5 pontos/L: 4,250 kg → 8; 3,000 L → 15; tipo sem fator não pontua; mudar o fator não altera pontos já creditados | F8-A | Cálculo com piso, fator copiado e vigência | `CalculoDePontosTests.cs`; `RetiradasVolumesApiTests.cs` (créditos 8 e 15); `FatoresDePontosHandlersTests.cs` (encerrar/substituir fator) | Coberto por testes unitários e de integração |
 | **CA-03** — ajuste de −1,000 kg em 4,250 kg recalcula para 6 e cria correção de −2; original permanece; recebimento sem código não pontua; nível pelo acumulado | F8-A | Correção compensatória, elegibilidade e nível | `CalculoDePontosTests.cs`; `RetiradasVolumesApiTests.cs` (`Ajuste_de_volume_gera_correcao_sem_alterar_o_credito`); `ConfiguracaoDeNiveisTests.cs`; `CodigoDoCidadaoHandlersTests.cs` | Coberto por testes unitários e de integração |
-| **CA-04** — foto aprovada aparece e a não aprovada não; inválida/grande/corrompida é recusada; GPS removido; removida some imediatamente | F8-B | Ciclo de vida e serving público | `FotosDoPontoApiTests.cs` (9); `ValidadorDeImagemComSkiaTests.cs`; `ArmazenamentoDeFotosEmPastaTests.cs`; `fotos-ponto.page.spec.ts` | Coberto por testes de integração e de componente; **sem cenário E2E dedicado** (ver lacunas) |
+| **CA-04** — foto aprovada aparece e a não aprovada não; inválida/grande/corrompida é recusada; GPS removido; removida some imediatamente | F8-B | Ciclo de vida e serving público | `FotosDoPontoApiTests.cs` (9); `ValidadorDeImagemComSkiaTests.cs`; `ArmazenamentoDeFotosEmPastaTests.cs`; `fotos-ponto.page.spec.ts` | Coberto por testes de integração e de componente e pelo cenário E2E `fotos-ponto.spec.ts` (J-03, PR #29) |
 | **CA-05** — reprocessar o mesmo evento não duplica pontos; extrato de um cidadão não é visível a outro | F8-A | Idempotência e isolamento do extrato | `RetiradasVolumesApiTests.cs`; `ExtratoDePontosHandlersTests.cs`; `PontosHandlersTests.cs` | Coberto por testes de handler e de integração |
 
 ### 5. Decisões técnicas (DT-45–DT-49)
@@ -97,9 +97,11 @@ da entrega: branch `47943921422`, PR #25 `47944806201` e `main` `47945513903`.
 
 ## Lacunas e observações
 
-- **E2E de fotos (J-03):** não existe cenário Playwright dedicado a upload, aprovação e galeria. A
-  cobertura de fotos é feita por testes de integração (`FotosDoPontoApiTests`) e de componente
-  (`fotos-ponto.page.spec.ts`). Fica registrado como lacuna desta fase.
+- **E2E de fotos (J-03) — fechada:** o cenário `app/e2e/tests/fotos-ponto.spec.ts` (PR #29, branch
+  `test/f8-e2e-fotos`) cobre upload de um PNG real, foto nascendo Pendente e fora da galeria pública,
+  aprovação pelo Administrador e a galeria pública acessada como visitante anônimo, validando que o
+  binário realmente carrega (`naturalWidth > 0`). Roda nos dois projetos do Playwright (desktop e
+  mobile). A lacuna registrada na entrega do PR #25 fica encerrada.
 - **E2E de pontos (J-02):** coberto de forma indireta pelo caso do cidadão em `roadmap.spec.ts`
   (extrato e código), sem verificar valores de saldo na interface.
 - **Faixas de nível:** somente leitura nesta fase, conforme o `proposal.md`; a gestão pela plataforma
