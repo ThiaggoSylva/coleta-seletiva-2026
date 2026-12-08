@@ -134,6 +134,73 @@ public sealed class Rota : IEntidadeDaOrganizacao
         return novoItem;
     }
 
+    /// <summary>
+    /// Define a ordem dos itens, exigindo que o conjunto informado cubra
+    /// exatamente os itens da rota, com ordens únicas de 1 a N (RF-12; DT-28).
+    /// </summary>
+    public void DefinirOrdem(
+        IReadOnlyList<(Guid SolicitacaoDeRetiradaId, int Ordem)> ordem,
+        OrigemDaOrdem origemDaOrdem,
+        DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(ordem);
+        ExigirAtiva("reordenar");
+
+        if (!Enum.IsDefined(origemDaOrdem))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(origemDaOrdem),
+                origemDaOrdem,
+                "Origem da ordem inválida.");
+        }
+
+        if (ordem.Count != Itens.Count)
+        {
+            throw new InvalidOperationException(
+                "A ordem deve incluir todos os itens da rota.");
+        }
+
+        var ids = ordem.Select(item => item.SolicitacaoDeRetiradaId).ToList();
+        if (ids.Distinct().Count() != ids.Count
+            || ids.Except(Itens.Select(item => item.SolicitacaoDeRetiradaId)).Any())
+        {
+            throw new InvalidOperationException(
+                "A ordem deve referenciar exatamente os itens da rota, sem repetição.");
+        }
+
+        var ordensNomes = ordem.Select(item => item.Ordem).OrderBy(valor => valor).ToList();
+        if (ordensNomes.Where((valor, indice) => valor != indice + 1).Any())
+        {
+            throw new InvalidOperationException(
+                "As ordens devem ser únicas e contínuas, de 1 até a quantidade de itens.");
+        }
+
+        foreach (var (solicitacaoDeRetiradaId, ordemDoItem) in ordem)
+        {
+            var item = Itens.Single(
+                candidato => candidato.SolicitacaoDeRetiradaId == solicitacaoDeRetiradaId);
+            item.DefinirOrdem(ordemDoItem, origemDaOrdem);
+        }
+
+        Atualizar(agora);
+    }
+
+    /// <summary>Atribui o coletor responsável pela execução da rota (RF-12; DT-28).</summary>
+    public void AtribuirColetor(Guid coletorUsuarioId, DateTimeOffset agora)
+    {
+        ExigirAtiva("atribuir coletor");
+
+        if (coletorUsuarioId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "O coletor da rota é obrigatório.",
+                nameof(coletorUsuarioId));
+        }
+
+        ColetorUsuarioId = coletorUsuarioId;
+        Atualizar(agora);
+    }
+
     public void Iniciar(DateTimeOffset agora)
     {
         ExigirEstado(EstadoDaRota.Planejada, "iniciar");
@@ -255,6 +322,17 @@ public sealed class RotaItem
             solicitacaoDeRetiradaId,
             ordem,
             origemDaOrdem);
+    }
+
+    internal void DefinirOrdem(int ordem, OrigemDaOrdem origemDaOrdem)
+    {
+        if (ordem <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(ordem), ordem, "A ordem deve ser positiva.");
+        }
+
+        Ordem = ordem;
+        OrigemDaOrdem = origemDaOrdem;
     }
 
     internal void Desativar()
