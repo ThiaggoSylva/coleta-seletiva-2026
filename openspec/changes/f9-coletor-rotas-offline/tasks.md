@@ -13,8 +13,8 @@
 ## 3. Rota: domínio e persistência
 
 - [x] 3.1 Criar `Rota` e `RotaItem` em `Domain/Entidades` com `EstadoDaRota`, `PeriodoDeRetirada`, `Ordem`, `OrigemDaOrdem`, `Versao` e transições fechadas; verificar com teste unitário de cada transição válida e inválida (RF-12; RF-13; RN-06; DT-28).
-- [ ] 3.2 Criar `IEntityTypeConfiguration<Rota>` e `IEntityTypeConfiguration<RotaItem>` com índice único filtrado de rota ativa por retirada e `rowversion` na versão; verificar com `dotnet build` e inspeção da migration gerada (RN-06; DT-28).
-- [ ] 3.3 Gerar migration aditiva e reversível com as duas tabelas e os índices; verificar aplicação e reversão em SQL real (DT-28).
+- [x] 3.2 Criar `IEntityTypeConfiguration<Rota>` e `IEntityTypeConfiguration<RotaItem>` com índice único filtrado de rota ativa por retirada e `rowversion` na versão; verificar com `dotnet build` e inspeção da migration gerada (RN-06; DT-28).
+- [x] 3.3 Gerar migration aditiva e reversível com as duas tabelas e os índices; verificar aplicação e reversão em SQL real (DT-28).
 
 ## 4. Montagem, ordenação e estados
 
