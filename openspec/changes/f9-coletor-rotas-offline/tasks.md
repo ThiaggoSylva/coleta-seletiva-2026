@@ -6,13 +6,13 @@
 
 ## 2. Papel Coletor e gestão de coletores
 
-- [ ] 2.1 Adicionar `Coletor` em `Papeis`, a policy `somente-coletor` em `PoliticasDeAcesso` e o vínculo à organização no mesmo modelo de tenant; verificar com teste de autorização que Coletor, Operador e Cidadão recebem 403 nas rotas de gestão (RF-11; RNF-06; CA-10; DT-27).
-- [ ] 2.2 Implementar criação, edição e inativação de contas de Coletor pelo Administrador, com auditoria e bloqueio imediato da conta inativada; verificar com testes de integração de sucesso, e-mail duplicado e inativação com sessão aberta (RF-11; RNF-06; CA-10).
-- [ ] 2.3 Expor as rotas de gestão de coletores e a listagem de coletores da organização; verificar com testes de integração por papel e com asserção no documento OpenAPI (RF-11; DT-27).
+- [x] 2.1 Adicionar `Coletor` em `Papeis`, a policy `somente-coletor` em `PoliticasDeAcesso` e o vínculo à organização no mesmo modelo de tenant; verificar com teste de autorização que Coletor, Operador e Cidadão recebem 403 nas rotas de gestão (RF-11; RNF-06; CA-10; DT-27).
+- [x] 2.2 Implementar criação, edição e inativação de contas de Coletor pelo Administrador, com auditoria e bloqueio imediato da conta inativada; verificar com testes de integração de sucesso, e-mail duplicado e inativação com sessão aberta (RF-11; RNF-06; CA-10).
+- [x] 2.3 Expor as rotas de gestão de coletores e a listagem de coletores da organização; verificar com testes de integração por papel e com asserção no documento OpenAPI (RF-11; DT-27).
 
 ## 3. Rota: domínio e persistência
 
-- [ ] 3.1 Criar `Rota` e `RotaItem` em `Domain/Entidades` com `EstadoDaRota`, `PeriodoDeRetirada`, `Ordem`, `OrigemDaOrdem`, `Versao` e transições fechadas; verificar com teste unitário de cada transição válida e inválida (RF-12; RF-13; RN-06; DT-28).
+- [x] 3.1 Criar `Rota` e `RotaItem` em `Domain/Entidades` com `EstadoDaRota`, `PeriodoDeRetirada`, `Ordem`, `OrigemDaOrdem`, `Versao` e transições fechadas; verificar com teste unitário de cada transição válida e inválida (RF-12; RF-13; RN-06; DT-28).
 - [ ] 3.2 Criar `IEntityTypeConfiguration<Rota>` e `IEntityTypeConfiguration<RotaItem>` com índice único filtrado de rota ativa por retirada e `rowversion` na versão; verificar com `dotnet build` e inspeção da migration gerada (RN-06; DT-28).
 - [ ] 3.3 Gerar migration aditiva e reversível com as duas tabelas e os índices; verificar aplicação e reversão em SQL real (DT-28).
 

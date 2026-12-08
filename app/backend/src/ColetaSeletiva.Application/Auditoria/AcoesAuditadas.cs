@@ -10,6 +10,9 @@ public static class AcoesAuditadas
     public const string OperadorCriado = "operador.criado";
     public const string OperadorEditado = "operador.editado";
     public const string OperadorInativado = "operador.inativado";
+    public const string ColetorCriado = "coletor.criado";
+    public const string ColetorEditado = "coletor.editado";
+    public const string ColetorInativado = "coletor.inativado";
     public const string AcessoCruzadoNegado = "acesso.cruzado.negado";
     public const string OrganizacaoAtualizada = "organizacao.atualizada";
     public const string MunicipiosAtualizados = "organizacao.municipios.atualizados";
