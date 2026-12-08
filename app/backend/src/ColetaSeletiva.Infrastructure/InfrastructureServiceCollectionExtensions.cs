@@ -1,4 +1,5 @@
 using ColetaSeletiva.Application.Acesso;
+using ColetaSeletiva.Application.Acesso.Coletores;
 using ColetaSeletiva.Application.Acesso.Equipe;
 using ColetaSeletiva.Application.Acesso.PerfilDoCidadao;
 using ColetaSeletiva.Application.Acesso.Sessao;
@@ -63,6 +64,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<UnicidadeDeContas>();
         services.AddScoped<ICadastroDeContas, CadastroDeContas>();
         services.AddScoped<IGerenciamentoDeEquipe, GerenciamentoDeEquipe>();
+        services.AddScoped<IGerenciamentoDeColetores, GerenciamentoDeColetores>();
         services.AddScoped<IDeteccaoDeAcessoCruzado, DeteccaoDeAcessoCruzado>();
         services.AddScoped<IPerfilDeCidadao, PerfilDeCidadao>();
         services.AddScoped<IRegistroDeAuditoria, RegistroDeAuditoria>();

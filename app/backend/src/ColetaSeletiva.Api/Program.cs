@@ -85,6 +85,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(
         PoliticasDeAcesso.SomenteCidadao,
         policy => policy.RequireRole(Papeis.Cidadao));
+    options.AddPolicy(
+        PoliticasDeAcesso.SomenteColetor,
+        policy => policy.RequireRole(Papeis.Coletor));
 });
 builder.Services
     .AddControllers()
