@@ -1,3 +1,4 @@
+using ColetaSeletiva.Application.Acesso.Coletores;
 using ColetaSeletiva.Application.Acesso.Equipe;
 using ColetaSeletiva.Application.Acesso.PerfilDoCidadao;
 using ColetaSeletiva.Application.Acesso.RegistroDeCidadao;
@@ -37,6 +38,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ListarOperadoresHandler>();
         services.AddScoped<EditarOperadorHandler>();
         services.AddScoped<InativarOperadorHandler>();
+        services.AddScoped<CriarColetorHandler>();
+        services.AddScoped<ObterColetorHandler>();
+        services.AddScoped<ListarColetoresHandler>();
+        services.AddScoped<EditarColetorHandler>();
+        services.AddScoped<InativarColetorHandler>();
         services.AddScoped<ConsultarCatalogoDeTiposHandler>();
         services.AddScoped<ConsultarMunicipiosHandler>();
         services.AddScoped<ObterPerfilDaOrganizacaoHandler>();
