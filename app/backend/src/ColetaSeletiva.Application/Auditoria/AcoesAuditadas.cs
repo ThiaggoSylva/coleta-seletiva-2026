@@ -46,4 +46,11 @@ public static class AcoesAuditadas
     public const string FotoDePontoAprovada = "ponto.foto.aprovada";
     public const string FotoDePontoRejeitada = "ponto.foto.rejeitada";
     public const string FotoDePontoRemovida = "ponto.foto.removida";
+    public const string RotaMontada = "rota.montada";
+    public const string RotaReordenada = "rota.reordenada";
+    public const string RotaColetorAtribuido = "rota.coletor.atribuido";
+    public const string RotaIniciada = "rota.iniciada";
+    public const string RotaConcluida = "rota.concluida";
+    public const string RotaCancelada = "rota.cancelada";
+    public const string RotaEstadoRecusado = "rota.estado.recusado";
 }
