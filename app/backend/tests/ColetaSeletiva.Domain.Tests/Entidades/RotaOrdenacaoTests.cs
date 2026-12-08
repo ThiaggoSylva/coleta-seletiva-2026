@@ -63,6 +63,38 @@ public sealed class RotaOrdenacaoTests
     }
 
     [TestMethod]
+    public void Preparar_reordenacao_afasta_as_ordens_para_evitar_conflito_no_indice()
+    {
+        var rota = Rota.Criar(
+            OrganizacaoId,
+            new DateOnly(2026, 12, 10),
+            PeriodoDeRetirada.Manha,
+            Agora);
+        var primeira = Guid.NewGuid();
+        var segunda = Guid.NewGuid();
+        rota.AdicionarItem(primeira, OrigemDaOrdem.Sugerida, Agora);
+        rota.AdicionarItem(segunda, OrigemDaOrdem.Sugerida, Agora);
+
+        var ordensOriginais = rota.Itens.Select(item => item.Ordem).ToHashSet();
+
+        rota.PrepararReordenacao(Agora.AddMinutes(3));
+
+        var afastadas = rota.Itens.Select(item => item.Ordem).ToHashSet();
+        Assert.IsTrue(
+            afastadas.All(ordem => ordem > ordensOriginais.Max()),
+            "As ordens afastadas não podem colidir com as atuais.");
+        Assert.AreEqual(2, afastadas.Count, "O afastamento deve manter as ordens únicas.");
+
+        rota.DefinirOrdem(
+            [(primeira, 2), (segunda, 1)],
+            OrigemDaOrdem.Manual,
+            Agora.AddMinutes(4));
+
+        Assert.AreEqual(2, rota.Itens.Single(item => item.SolicitacaoDeRetiradaId == primeira).Ordem);
+        Assert.AreEqual(1, rota.Itens.Single(item => item.SolicitacaoDeRetiradaId == segunda).Ordem);
+    }
+
+    [TestMethod]
     public void Atribuir_coletor_exige_rota_ativa_e_coletor()
     {
         var rota = Rota.Criar(
