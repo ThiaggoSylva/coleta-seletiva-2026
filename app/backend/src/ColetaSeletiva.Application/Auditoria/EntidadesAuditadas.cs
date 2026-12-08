@@ -16,4 +16,5 @@ public static class EntidadesAuditadas
     public const string FatorDePontos = "FatorPontos";
     public const string LancamentoPontos = "LancamentoPontos";
     public const string FotoPonto = "FotoPonto";
+    public const string Rota = "Rota";
 }

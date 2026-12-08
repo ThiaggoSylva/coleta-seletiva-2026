@@ -26,4 +26,7 @@ public static class CodigosDeErro
     public const string FotoDuplicada = "foto_duplicada";
     public const string LimiteDeFotos = "limite_de_fotos";
     public const string EmBreve = "em_breve";
+    public const string VersaoDesatualizada = "versao_desatualizada";
+    public const string RetiradaJaEmRota = "retirada_ja_em_rota";
+    public const string RotaDuplicada = "rota_duplicada";
 }

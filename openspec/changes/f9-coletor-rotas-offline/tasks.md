@@ -18,11 +18,11 @@
 
 ## 4. Montagem, ordenação e estados
 
-- [ ] 4.1 Implementar a montagem da rota por organização, data e período com apenas retiradas Agendadas elegíveis; verificar com teste de integração que retiradas de outra data, período, estado ou organização não entram (RF-12; RN-06; CA-07).
-- [ ] 4.2 Implementar a sugestão de ordem por vizinho mais próximo (Haversine) com desempate determinístico e retiradas sem coordenadas ao final; verificar com teste unitário de coordenadas fixas e de ausência de coordenadas (RN-05; CA-07).
-- [ ] 4.3 Implementar reordenação manual e atribuição de coletor com proteção por versão; verificar com testes de integração de ordem preservada e de conflito de versão (RF-12; DT-28).
-- [ ] 4.4 Implementar as transições de estado da rota e a recusa de transição inválida; verificar com testes de integração por estado (RF-13; RN-06; CA-07).
-- [ ] 4.5 Recusar retirada que já pertença a outra rota ativa, com 409 sem alterar a rota existente; verificar com teste de integração de concorrência (RN-06; CA-07).
+- [x] 4.1 Implementar a montagem da rota por organização, data e período com apenas retiradas Agendadas elegíveis; verificar com teste de integração que retiradas de outra data, período, estado ou organização não entram (RF-12; RN-06; CA-07).
+- [x] 4.2 Implementar a sugestão de ordem por vizinho mais próximo (Haversine) com desempate determinístico e retiradas sem coordenadas ao final; verificar com teste unitário de coordenadas fixas e de ausência de coordenadas (RN-05; CA-07).
+- [x] 4.3 Implementar reordenação manual e atribuição de coletor com proteção por versão; verificar com testes de integração de ordem preservada e de conflito de versão (RF-12; DT-28).
+- [x] 4.4 Implementar as transições de estado da rota e a recusa de transição inválida; verificar com testes de integração por estado (RF-13; RN-06; CA-07).
+- [x] 4.5 Recusar retirada que já pertença a outra rota ativa, com 409 sem alterar a rota existente; verificar com teste de integração de concorrência (RN-06; CA-07).
 
 ## 5. Atualização por mudança de retirada e notificação
 
