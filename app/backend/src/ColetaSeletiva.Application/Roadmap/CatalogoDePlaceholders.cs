@@ -30,13 +30,6 @@ public sealed class CatalogoDePlaceholders : ICatalogoDePlaceholders
     private static readonly IReadOnlyList<ModuloEmBreve> Modulos =
     [
         new(
-            "rotas-coletor",
-            "Rotas do coletor",
-            "Acompanhamento das rotas de coleta e das retiradas programadas pela equipe da organização.",
-            "F9",
-            "/em-breve/rotas-coletor",
-            SituacaoEmBreve),
-        new(
             "transparencia-impacto",
             "Transparência e impacto",
             "Divulgação pública dos volumes coletados e da estimativa de impacto ambiental, sem dados pessoais.",

@@ -72,14 +72,6 @@
             Fatores de pontos
           </a>
         }
-        @if (auth.possuiPapel('Administrador', 'Operador') && !auth.trocaSenhaPendente()) {
-          <a
-            routerLink="/em-breve/rotas-coletor"
-            class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
-          >
-            Rotas do coletor
-          </a>
-        }
         @if (auth.possuiPapel('Cidadao') && !auth.trocaSenhaPendente()) {
           <a
             routerLink="/cidadao/retiradas"

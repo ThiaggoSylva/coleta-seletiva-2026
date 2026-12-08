@@ -16,13 +16,6 @@ interface ExpectativaDeModulo {
 }
 
 const MODULOS: Record<string, ExpectativaDeModulo> = {
-  rotasColetor: {
-    rota: '/em-breve/rotas-coletor',
-    titulo: 'Rotas do coletor',
-    descricao:
-      'Acompanhamento das rotas de coleta e das retiradas programadas pela equipe da organização.',
-    fase: 'F9',
-  },
   transparenciaImpacto: {
     rota: '/em-breve/transparencia-impacto',
     titulo: 'Transparência e impacto',
@@ -100,17 +93,8 @@ test('cidadão abre preferências de e-mail, extrato de pontos e código', async
   await expect(page.getByRole('img', { name: /QR do código/ })).toBeVisible();
 });
 
-test('administrador abre rotas do coletor', async ({ page }) => {
-  const organizacao = dadosDaOrganizacao();
-  await cadastrarOrganizacao(page, organizacao);
-  await entrar(page, organizacao.usuario);
-  await expect(page).toHaveURL(/\/organizacao\/equipe$/);
-
-  await verificarPaginaEmBreve(page, MODULOS.rotasColetor);
-});
-
 test('módulos protegidos redirecionam visitante para o login com retorno', async ({ page }) => {
-  for (const modulo of [MODULOS.rotasColetor]) {
+  for (const modulo of []) {
     await page.goto(modulo.rota);
     await expect(page).toHaveURL(
       new RegExp(`\\/acesso\\/login\\?returnUrl=${modulo.rota.replaceAll('/', '%2F')}$`),
@@ -140,7 +124,7 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   expect(linksCidadao).toContain('/cidadao/preferencias-email');
   expect(linksCidadao).toContain('/cidadao/pontos');
   expect(linksCidadao).toContain('/cidadao/codigo');
-  expect(linksCidadao).not.toContain(MODULOS.rotasColetor.rota);
+  expect(linksCidadao).not.toContain('/em-breve/rotas-coletor');
 
   await sair(page);
 
@@ -148,7 +132,6 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   await cadastrarOrganizacao(page, organizacao);
   await entrar(page, organizacao.usuario);
   const linksAdmin = await links();
-  expect(linksAdmin).toContain(MODULOS.rotasColetor.rota);
   expect(linksAdmin).toContain('/organizacao/fatores-pontos');
   expect(linksAdmin).not.toContain('/cidadao/preferencias-email');
   expect(linksAdmin).not.toContain('/cidadao/pontos');

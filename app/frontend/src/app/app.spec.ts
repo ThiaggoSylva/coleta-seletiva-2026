@@ -127,19 +127,19 @@ describe('App', () => {
     await fixture.whenStable();
     const links = linksDaPagina(fixture);
 
-    expect(links).toContain('/em-breve/rotas-coletor');
     expect(links).toContain('/organizacao/fatores-pontos');
     expect(links).not.toContain('/em-breve/preferencias-email');
     expect(links).not.toContain('/cidadao/pontos');
+    expect(links).not.toContain('/em-breve/rotas-coletor');
   });
 
-  it('oferece rotas do coletor ao Operador', async () => {
+  it('oculta rotas do coletor do Operador', async () => {
     entrar('Operador');
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = linksDaPagina(fixture);
 
-    expect(links).toContain('/em-breve/rotas-coletor');
+    expect(links).not.toContain('/em-breve/rotas-coletor');
     expect(links).not.toContain('/em-breve/preferencias-email');
   });
 

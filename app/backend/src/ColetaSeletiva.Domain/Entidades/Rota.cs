@@ -254,6 +254,40 @@ public sealed class Rota : IEntidadeDaOrganizacao
         Atualizar(agora);
     }
 
+    /// <summary>
+    /// Remove a retirada da rota ativa (por exemplo, quando ela é reagendada para
+    /// fora da janela ou cancelada), renumerando os itens restantes e
+    /// incrementando a versão (RF-13; RN-06; DT-28).
+    /// </summary>
+    public void RemoverItem(Guid solicitacaoDeRetiradaId, DateTimeOffset agora)
+    {
+        ExigirAtiva("remover item");
+
+        var item = Itens.FirstOrDefault(
+            candidato => candidato.SolicitacaoDeRetiradaId == solicitacaoDeRetiradaId);
+        if (item is null)
+        {
+            return;
+        }
+
+        Itens.Remove(item);
+
+        var ordem = 1;
+        foreach (var restante in Itens.OrderBy(candidato => candidato.Ordem).ToList())
+        {
+            restante.DefinirOrdem(ordem, restante.OrigemDaOrdem);
+            ordem++;
+        }
+
+        Atualizar(agora);
+    }
+
+    /// <summary>
+    /// Registra uma alteração externa na rota (por exemplo, mudança de retirada)
+    /// para incrementar a versão, sem alterar itens (RF-13; DT-28).
+    /// </summary>
+    public void IncrementarVersao(DateTimeOffset agora) => Atualizar(agora);
+
     private void ExigirAtiva(string operacao)
     {
         if (!EstaAtiva)

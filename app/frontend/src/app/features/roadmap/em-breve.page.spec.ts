@@ -20,14 +20,14 @@ async function criarPagina(moduloId: string): Promise<ComponentFixture<EmBrevePa
 
 describe('EmBrevePage', () => {
   it('exibe título, descrição, fase, aviso e retorno a partir dos dados da rota', async () => {
-    const fixture = await criarPagina('rotas-coletor');
+    const fixture = await criarPagina('transparencia-impacto');
     const elemento = fixture.nativeElement as HTMLElement;
 
-    expect(elemento.querySelector('h1')?.textContent).toContain('Rotas do coletor');
+    expect(elemento.querySelector('h1')?.textContent).toContain('Transparência e impacto');
     expect(elemento.textContent).toContain(
-      'Acompanhamento das rotas de coleta e das retiradas programadas pela equipe da organização.',
+      'Divulgação pública dos volumes coletados e da estimativa de impacto ambiental, sem dados pessoais.',
     );
-    expect(elemento.textContent).toContain('F9');
+    expect(elemento.textContent).toContain('F10');
     expect(elemento.textContent).toContain('Em breve');
     expect(elemento.textContent).toContain('ainda não está disponível');
     expect(elemento.querySelector('a')?.getAttribute('href')).toBe('/pontos');
@@ -45,7 +45,7 @@ describe('EmBrevePage', () => {
   });
 
   it('não oferece formulário, botão de envio nem dado de exemplo', async () => {
-    const fixture = await criarPagina('rotas-coletor');
+    const fixture = await criarPagina('transparencia-impacto');
     const elemento = fixture.nativeElement as HTMLElement;
 
     expect(elemento.querySelector('form')).toBeNull();

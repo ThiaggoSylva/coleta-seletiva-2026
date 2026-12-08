@@ -593,6 +593,13 @@ internal sealed class RetiradasService : IRetiradas
 
         solicitacao.Cancelar(cidadaoId, agora);
 
+        await AjustarRotaPorMudancaDeRetiradaAsync(
+            organizacao.Id,
+            solicitacao,
+            forcarRemocao: true,
+            agora,
+            cancellationToken);
+
         await AdicionarNotificacoesDaEquipeAsync(
             organizacao.Id,
             solicitacao.Id,
@@ -1038,6 +1045,14 @@ internal sealed class RetiradasService : IRetiradas
         if (reagendar)
         {
             solicitacao.Reagendar(novaData, periodo, atorUsuarioId, agoraTransicao);
+
+            await AjustarRotaPorMudancaDeRetiradaAsync(
+                organizacaoId,
+                solicitacao,
+                forcarRemocao: false,
+                agoraTransicao,
+                cancellationToken);
+
             await NotificarCidadaoAsync(
                 solicitacao,
                 TipoDeNotificacao.RetiradaReagendada,
@@ -1380,6 +1395,65 @@ internal sealed class RetiradasService : IRetiradas
                     tipo,
                     solicitacaoId,
                     titulo,
+                    mensagem,
+                    agora));
+        }
+    }
+
+    private async Task AjustarRotaPorMudancaDeRetiradaAsync(
+        Guid organizacaoId,
+        SolicitacaoDeRetirada solicitacao,
+        bool forcarRemocao,
+        DateTimeOffset agora,
+        CancellationToken cancellationToken)
+    {
+        var rota = await _dbContext
+            .Rotas
+            .IgnoreQueryFilters()
+            .Include(item => item.Itens)
+            .FirstOrDefaultAsync(
+                item => item.OrganizacaoId == organizacaoId
+                    && (item.Estado == EstadoDaRota.Planejada
+                        || item.Estado == EstadoDaRota.EmAndamento)
+                    && item.Itens.Any(rotaItem =>
+                        rotaItem.SolicitacaoDeRetiradaId == solicitacao.Id
+                        && rotaItem.Ativa),
+                cancellationToken);
+
+        if (rota is null)
+        {
+            return;
+        }
+
+        var saiuDaJanela = forcarRemocao
+            || solicitacao.DataLocal != rota.DataLocal
+            || solicitacao.Periodo != rota.Periodo;
+
+        if (saiuDaJanela)
+        {
+            rota.RemoverItem(solicitacao.Id, agora);
+        }
+        else
+        {
+            rota.IncrementarVersao(agora);
+        }
+
+        if (rota.ColetorUsuarioId is Guid coletorId && coletorId != Guid.Empty)
+        {
+            var tipo = forcarRemocao
+                ? TipoDeNotificacao.RetiradaCancelada
+                : TipoDeNotificacao.RetiradaReagendada;
+            var mensagem = saiuDaJanela
+                ? "Uma retirada da sua rota foi removida."
+                : "Uma retirada da sua rota foi reagendada e a rota foi atualizada.";
+
+            _dbContext.Notificacoes.Add(
+                Notificacao.Criar(
+                    coletorId,
+                    organizacaoId,
+                    tipo,
+                    solicitacao.Id,
+                    "Rota atualizada",
                     mensagem,
                     agora));
         }
