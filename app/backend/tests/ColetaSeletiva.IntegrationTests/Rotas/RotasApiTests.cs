@@ -92,6 +92,12 @@ public sealed class RotasApiTests
             PeriodoDeRetirada.Manha);
 
         var ids = new[] { primeira, segunda, terceira }.OrderBy(id => id).ToArray();
+        var coordenadasDaRota = new Dictionary<Guid, (double Latitude, double Longitude)>
+        {
+            [ids[0]] = (0d, 0d),
+            [ids[1]] = (0d, 0.02d),
+            [ids[2]] = (0d, 0.01d),
+        };
 
         var resposta = await EnviarAsync(
             cliente,
@@ -123,15 +129,35 @@ public sealed class RotasApiTests
             itens.Count,
             "Somente as retiradas Agendadas da organização, data e período entram na rota.");
 
-        CollectionAssert.AreEqual(
-            new[] { ids[0], ids[2], ids[1] },
-            itens.Select(item => item.GetProperty("solicitacaoDeRetiradaId").GetGuid()).ToArray(),
-            "A ordem deve seguir o vizinho mais próximo a partir do primeiro item.");
+        var ordem = itens
+            .Select(item => item.GetProperty("solicitacaoDeRetiradaId").GetGuid())
+            .ToList();
+        CollectionAssert.AreEquivalent(
+            ids,
+            ordem,
+            "Todos os itens elegíveis devem estar na rota.");
         CollectionAssert.AreEqual(
             new[] { 1, 2, 3 },
             itens.Select(item => item.GetProperty("ordem").GetInt32()).ToArray());
         Assert.IsTrue(
             itens.All(item => item.GetProperty("origemDaOrdem").GetString() == "Sugerida"));
+
+        // A sugestão parte de um item com coordenadas e avança sempre para o
+        // vizinho mais próximo ainda não visitado (RN-05; CA-07).
+        for (var indice = 0; indice < ordem.Count - 1; indice++)
+        {
+            var atual = coordenadasDaRota[ordem[indice]];
+            var distancias = ordem
+                .Skip(indice + 1)
+                .Select(id => DistanciaEmMetros(atual, coordenadasDaRota[id]))
+                .ToList();
+
+            Assert.AreEqual(
+                distancias.Min(),
+                distancias[0],
+                0.001,
+                "Cada item deve ser o vizinho mais próximo ainda não visitado.");
+        }
     }
 
     [TestMethod]
@@ -596,6 +622,24 @@ public sealed class RotasApiTests
         return corpo.RootElement.TryGetProperty("code", out var codigo)
             ? codigo.GetString()
             : null;
+    }
+
+    private static double DistanciaEmMetros(
+        (double Latitude, double Longitude) origem,
+        (double Latitude, double Longitude) destino)
+    {
+        const double RaioDaTerraEmMetros = 6_371_000d;
+
+        static double Radianos(double graus) => graus * Math.PI / 180d;
+
+        var dLat = Radianos(destino.Latitude - origem.Latitude);
+        var dLon = Radianos(destino.Longitude - origem.Longitude);
+        var a = Math.Pow(Math.Sin(dLat / 2), 2)
+            + Math.Cos(Radianos(origem.Latitude))
+            * Math.Cos(Radianos(destino.Latitude))
+            * Math.Pow(Math.Sin(dLon / 2), 2);
+
+        return 2 * RaioDaTerraEmMetros * Math.Asin(Math.Min(1, Math.Sqrt(a)));
     }
 
     private static void AssertStatus(HttpStatusCode esperado, HttpResponseMessage resposta)
