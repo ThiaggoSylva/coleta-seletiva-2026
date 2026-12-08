@@ -881,6 +881,98 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.ToTable("RefreshToken", (string)null);
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.Rota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AtualizadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("CanceladaEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ColetorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ConcluidaEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CriadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("DataLocal")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("IniciadaEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ColetorUsuarioId", "Estado")
+                        .HasDatabaseName("IX_Rota_Coletor_Estado");
+
+                    b.HasIndex("OrganizacaoId", "DataLocal", "Periodo")
+                        .HasDatabaseName("IX_Rota_Organizacao_Data_Periodo");
+
+                    b.ToTable("Rota", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.RotaItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OrigemDaOrdem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("RotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SolicitacaoDeRetiradaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SolicitacaoDeRetiradaId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RotaItem_SolicitacaoDeRetiradaId")
+                        .HasFilter("[Ativa] = 1");
+
+                    b.HasIndex("RotaId", "Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RotaItem_RotaId_Ordem");
+
+                    b.ToTable("RotaItem", (string)null);
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.TipoResiduo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1838,6 +1930,35 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.Rota", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ColetorUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.RotaItem", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Rota", null)
+                        .WithMany("Itens")
+                        .HasForeignKey("RotaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Retiradas.SolicitacaoDeRetirada", null)
+                        .WithMany()
+                        .HasForeignKey("SolicitacaoDeRetiradaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Fotos.FotoDePonto", b =>
                 {
                     b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
@@ -2055,6 +2176,11 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.Navigation("Horarios");
 
                     b.Navigation("Tipos");
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.Rota", b =>
+                {
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("ColetaSeletiva.Domain.Retiradas.SolicitacaoDeRetirada", b =>

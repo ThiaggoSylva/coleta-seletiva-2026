@@ -6,6 +6,8 @@ using ColetaSeletiva.Infrastructure.Persistencia;
 using ColetaSeletiva.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ColetaSeletiva.IntegrationTests.Persistence;
@@ -99,6 +101,97 @@ public sealed class MigrationsTests
         {
             await contexto.Database.EnsureDeletedAsync();
         }
+    }
+
+    [TestMethod]
+    public async Task Migration_da_rota_cria_tabelas_indices_e_reverte()
+    {
+        var connectionString = await SqlServerTestDatabase.ObterConnectionStringAsync(NomeBanco);
+
+        var servicos = new ServiceCollection();
+        servicos.AddLogging();
+        servicos.AddInfrastructure(connectionString);
+        servicos.AdicionarEmailsParaTestes();
+        await using var provedor = servicos.BuildServiceProvider();
+        await using var escopo = provedor.CreateAsyncScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<ColetaSeletivaDbContext>();
+
+        await contexto.Database.EnsureDeletedAsync();
+        try
+        {
+            await contexto.Database.MigrateAsync();
+
+            var tabelas = await ConsultarTabelasAsync(contexto);
+            CollectionAssert.Contains(tabelas, "Rota");
+            CollectionAssert.Contains(tabelas, "RotaItem");
+
+            var indices = await ConsultarIndicesDaRotaAsync(contexto);
+            var indiceAtivo = indices.Single(
+                indice => indice.Nome == "UX_RotaItem_SolicitacaoDeRetiradaId");
+            Assert.IsTrue(indiceAtivo.Unico, "O índice da rota ativa deve ser único.");
+            StringAssert.Contains(
+                indiceAtivo.Filtro,
+                "[Ativa]",
+                "O índice da rota ativa deve ser filtrado por item ativo.");
+
+            var indiceOrdem = indices.Single(
+                indice => indice.Nome == "UX_RotaItem_RotaId_Ordem");
+            Assert.IsTrue(indiceOrdem.Unico);
+
+            var colunasRowVersion = await ConsultarColunasRowVersionAsync(contexto);
+            CollectionAssert.Contains(colunasRowVersion, "Rota.Versao");
+
+            var migrador = contexto.Database.GetService<IMigrator>();
+            await migrador.MigrateAsync("20261206142633_F8BFotosDosPontos");
+
+            tabelas = await ConsultarTabelasAsync(contexto);
+            CollectionAssert.DoesNotContain(tabelas, "RotaItem");
+            CollectionAssert.DoesNotContain(tabelas, "Rota");
+
+            await migrador.MigrateAsync();
+
+            tabelas = await ConsultarTabelasAsync(contexto);
+            CollectionAssert.Contains(tabelas, "Rota");
+            CollectionAssert.Contains(tabelas, "RotaItem");
+        }
+        finally
+        {
+            await contexto.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private static async Task<List<Indice>> ConsultarIndicesDaRotaAsync(
+        ColetaSeletivaDbContext contexto)
+    {
+        var conexao = contexto.Database.GetDbConnection();
+        if (conexao.State != ConnectionState.Open)
+        {
+            await conexao.OpenAsync();
+        }
+
+        await using var comando = conexao.CreateCommand();
+        comando.CommandText =
+            """
+            SELECT indices.name, indices.is_unique, indices.filter_definition
+            FROM sys.indexes AS indices
+            JOIN sys.tables AS tabelas ON tabelas.object_id = indices.object_id
+            WHERE tabelas.name IN ('Rota', 'RotaItem')
+              AND indices.name LIKE 'UX[_]%'
+            ORDER BY indices.name;
+            """;
+
+        var indices = new List<Indice>();
+        await using var leitor = await comando.ExecuteReaderAsync();
+        while (await leitor.ReadAsync())
+        {
+            indices.Add(
+                new Indice(
+                    leitor.GetString(0),
+                    leitor.GetBoolean(1),
+                    leitor.IsDBNull(2) ? null : leitor.GetString(2)));
+        }
+
+        return indices;
     }
 
     private static async Task<List<string>> ConsultarTabelasAsync(ColetaSeletivaDbContext contexto)

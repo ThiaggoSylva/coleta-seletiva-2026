@@ -68,6 +68,10 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
 
     public DbSet<RegistroDeVolume> RegistrosDeVolume => Set<RegistroDeVolume>();
 
+    public DbSet<Rota> Rotas => Set<Rota>();
+
+    public DbSet<RotaItem> RotaItens => Set<RotaItem>();
+
     public DbSet<FatorDePontos> FatoresDePontos => Set<FatorDePontos>();
 
     public DbSet<LancamentoDePontos> LancamentosDePontos => Set<LancamentoDePontos>();
@@ -238,6 +242,13 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
                 && !_tenantContext.EhCidadao
                 && _tenantContext.OrganizacaoId != null
                 && volume.OrganizacaoId == _tenantContext.OrganizacaoId));
+
+        builder.Entity<Rota>().HasQueryFilter(rota =>
+            !_tenantContext.Autenticado
+            || (_tenantContext.EscopoValido
+                && !_tenantContext.EhCidadao
+                && _tenantContext.OrganizacaoId != null
+                && rota.OrganizacaoId == _tenantContext.OrganizacaoId));
 
         builder.Entity<FatorDePontos>().HasQueryFilter(fator =>
             !_tenantContext.Autenticado
