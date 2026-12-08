@@ -47,7 +47,7 @@ fecham cada PR e a fase.
 
 - [x] 6.1 Documentar no OpenAPI as rotas da fase, os corpos e os erros 400/401/403/404/409/413/415/422/429; verificar com asserção sobre o documento gerado (RF-04–RF-10; DT-45–DT-49).
 - [x] 6.2 Documentar a configuração de pasta e limites de foto e a semeadura de faixas, sem valores de faixa no repositório; verificar por inspeção do README e do arquivo de configuração de exemplo (RNF-03; DT-46; DT-48).
-- [ ] 6.3 Atualizar a matriz de rastreabilidade do PR com RF-04–RF-10, RN-01–RN-04, RNF-02–RNF-04, CA-02–CA-05, DT-45–DT-49 e a divisão F8-A/F8-B (F8).
+- [x] 6.3 Atualizar a matriz de rastreabilidade do PR com RF-04–RF-10, RN-01–RN-04, RNF-02–RNF-04, CA-02–CA-05, DT-45–DT-49 e a divisão F8-A/F8-B (F8). Matriz em `pr.md`.
 
 ## 7. Qualidade e verificação
 
@@ -66,4 +66,4 @@ fecham cada PR e a fase.
 
 - A F8-A e a F8-B foram entregues no mesmo PR, o [#25](https://github.com/ThiaggoSylva/coleta-seletiva-2026/pull/25) (`feat/f8-pontos-fotos` → `main`), mesclado no commit `9076b10`.
 - CI verde na branch (run `47943921422`), no PR (run `47944806201`) e na `main` (run `47945513903`).
-- Pendente: o item 6.3 (matriz de rastreabilidade no PR) não entrou no corpo do PR #25 e segue em aberto.
+- Item 6.3 concluído: a matriz de rastreabilidade está em `pr.md`, com RF-04–RF-10, RN-01–RN-04, RNF-02–RNF-04, CA-02–CA-05, DT-45–DT-49 e a divisão F8-A/F8-B.
