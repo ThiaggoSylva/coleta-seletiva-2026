@@ -38,12 +38,16 @@ public sealed class TenantContextMiddleware
             var ehOrganizacao = usuario.IsInRole(Papeis.Administrador)
                 || usuario.IsInRole(Papeis.Operador);
             // O coletor só recebe o escopo da organização nas rotas exclusivas
-            // dele, para não ganhar acesso às demais rotas da equipe.
+            // dele e na troca de senha do primeiro acesso, para não ganhar
+            // acesso às demais rotas da equipe.
             var ehRotaDoColetor = usuario.IsInRole(Papeis.Coletor)
-                && httpContext.GetEndpoint()?.Metadata
-                    .GetOrderedMetadata<IAuthorizeData>()
-                    .Any(autorizacao =>
-                        autorizacao.Policy == PoliticasDeAcesso.SomenteColetor) == true;
+                && (httpContext.GetEndpoint()?.Metadata
+                        .GetOrderedMetadata<IAuthorizeData>()
+                        .Any(autorizacao =>
+                            autorizacao.Policy == PoliticasDeAcesso.SomenteColetor) == true
+                    || httpContext.Request.Path.Equals(
+                        "/api/v1/auth/alterar-senha",
+                        StringComparison.OrdinalIgnoreCase));
 
             if (usuarioId is not null
                 && ehCidadao
