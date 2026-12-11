@@ -1,6 +1,7 @@
 using ColetaSeletiva.Api.Erros;
 using ColetaSeletiva.Api.Seguranca;
 using ColetaSeletiva.Application.Coletor;
+using ColetaSeletiva.Application.Rotas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,10 +16,61 @@ namespace ColetaSeletiva.Api.Controllers;
 public sealed class ColetorController : ControllerBase
 {
     private readonly SincronizarExecucoesHandler _sincronizarExecucoes;
+    private readonly ListarRotasDoColetorHandler _listarRotas;
+    private readonly ObterRotaDoColetorHandler _obterRota;
 
-    public ColetorController(SincronizarExecucoesHandler sincronizarExecucoes)
+    public ColetorController(
+        SincronizarExecucoesHandler sincronizarExecucoes,
+        ListarRotasDoColetorHandler listarRotas,
+        ObterRotaDoColetorHandler obterRota)
     {
         _sincronizarExecucoes = sincronizarExecucoes;
+        _listarRotas = listarRotas;
+        _obterRota = obterRota;
+    }
+
+    /// <summary>
+    /// Lista apenas as rotas atribuídas ao coletor autenticado na própria
+    /// organização, com filtro opcional por data e período (RF-14; RNF-06).
+    /// </summary>
+    [HttpGet("rotas")]
+    [ProducesResponseType<IReadOnlyList<RotaResposta>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ListarRotas(
+        [FromQuery] DateOnly? data,
+        [FromQuery] string? periodo,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _listarRotas.ExecutarAsync(
+            new FiltroDeRotas(data, periodo),
+            cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
+    }
+
+    /// <summary>
+    /// Baixa a rota atribuída ao coletor. Rota de outro coletor ou de outra
+    /// organização responde 404 sem devolver dados (RNF-06; CA-10).
+    /// </summary>
+    [HttpGet("rotas/{id:guid}")]
+    [ProducesResponseType<RotaResposta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObterRotaDoColetor(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _obterRota.ExecutarAsync(id, cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
     }
 
     /// <summary>

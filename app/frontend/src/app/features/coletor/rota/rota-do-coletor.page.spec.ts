@@ -147,6 +147,74 @@ describe('RotaDoColetorPage', () => {
     expect(elemento.textContent).toContain('1 pendente(s) de revisão');
   });
 
+  it('baixa a rota do coletor com os tipos para executar sem rede', async () => {
+    const fixture = TestBed.createComponent(RotaDoColetorPage);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const elemento = fixture.nativeElement as HTMLElement;
+    const baixar = Array.from(elemento.querySelectorAll('button')).find((botao) =>
+      botao.textContent?.includes('Baixar rota'),
+    );
+    expect(baixar).toBeTruthy();
+    (baixar as HTMLButtonElement).click();
+
+    http.expectOne((requisicao) => requisicao.url === '/api/v1/coletor/rotas').flush([ROTA]);
+    http.expectOne(`/api/v1/coletor/rotas/${ROTA.id}`).flush(ROTA);
+    http
+      .expectOne('/api/v1/publico/tipos')
+      .flush([{ id: '66666666-6666-6666-6666-666666666666', nome: 'Papel', unidade: 'kg' }]);
+
+    for (
+      let tentativa = 0;
+      tentativa < 20 && !elemento.textContent?.includes('Registrar execução');
+      tentativa++
+    ) {
+      fixture.detectChanges();
+      await new Promise((resolver) => setTimeout(resolver, 10));
+    }
+    fixture.detectChanges();
+
+    expect(elemento.textContent).toContain('Rota baixada para uso offline.');
+    expect(elemento.textContent).toContain('Papel (kg)');
+  });
+
+  it('registra a execução sem conexão e incrementa as pendências', async () => {
+    const rotaComTipos: RotaBaixada = {
+      ...ROTA,
+      tipos: [{ id: '66666666-6666-6666-6666-666666666666', nome: 'Papel', unidade: 'kg' }],
+    };
+    await TestBed.inject(ArmazenamentoLocalCifrado).salvarRota(rotaComTipos);
+
+    const fixture = TestBed.createComponent(RotaDoColetorPage);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const formulario = (fixture.nativeElement as HTMLElement).querySelector('form');
+    expect(formulario).toBeTruthy();
+    formulario!.dispatchEvent(new Event('submit'));
+
+    for (
+      let tentativa = 0;
+      tentativa < 20 &&
+      !(fixture.nativeElement as HTMLElement).textContent?.includes(
+        'Pendências de sincronização: 1',
+      );
+      tentativa++
+    ) {
+      fixture.detectChanges();
+      await new Promise((resolver) => setTimeout(resolver, 10));
+    }
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Execução registrada no dispositivo.',
+    );
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Pendências de sincronização: 1',
+    );
+  });
+
   it('oferece alvos de toque com pelo menos 44 pixels', async () => {
     const elemento = await montarComponente();
     const botao = elemento.querySelector('button');

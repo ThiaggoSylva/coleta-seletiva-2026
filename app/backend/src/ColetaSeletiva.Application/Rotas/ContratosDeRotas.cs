@@ -66,6 +66,18 @@ public interface IRotas
         Guid rotaId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<RotaResposta>> ListarDoColetorAsync(
+        Guid organizacaoId,
+        Guid coletorUsuarioId,
+        FiltroDeRotas filtro,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<RotaResposta>> ObterDoColetorAsync(
+        Guid organizacaoId,
+        Guid coletorUsuarioId,
+        Guid rotaId,
+        CancellationToken cancellationToken = default);
+
     Task<Result<RotaResposta>> MontarAsync(
         Guid organizacaoId,
         Guid atorUsuarioId,
