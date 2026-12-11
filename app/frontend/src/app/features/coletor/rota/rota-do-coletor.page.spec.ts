@@ -188,9 +188,18 @@ describe('RotaDoColetorPage', () => {
 
     const fixture = TestBed.createComponent(RotaDoColetorPage);
     await fixture.whenStable();
-    fixture.detectChanges();
 
-    const formulario = (fixture.nativeElement as HTMLElement).querySelector('form');
+    const elemento = fixture.nativeElement as HTMLElement;
+    for (
+      let tentativa = 0;
+      tentativa < 20 && elemento.querySelector('form') === null;
+      tentativa++
+    ) {
+      fixture.detectChanges();
+      await new Promise((resolver) => setTimeout(resolver, 10));
+    }
+
+    const formulario = elemento.querySelector('form');
     expect(formulario).toBeTruthy();
     formulario!.dispatchEvent(new Event('submit'));
 

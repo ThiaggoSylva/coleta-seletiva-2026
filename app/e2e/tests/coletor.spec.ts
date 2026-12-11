@@ -13,6 +13,13 @@ interface Sessao {
   organizacaoId: string;
 }
 
+function diaDaSemanaEmSaoPaulo(deslocamentoEmDias: number): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    weekday: 'long',
+  }).format(new Date(Date.now() + deslocamentoEmDias * 86_400_000));
+}
+
 function dataEmSaoPaulo(deslocamentoEmDias: number): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(
     new Date(Date.now() + deslocamentoEmDias * 86_400_000),
@@ -92,6 +99,13 @@ async function prepararRota(
   });
   await chamar(request, 'put', '/api/v1/organizacao/periodos', admin.token, {
     periodos: [{ periodo: 'Manha', horaInicio: '08:00', horaFim: '12:00' }],
+  });
+  await chamar(request, 'put', '/api/v1/disponibilidade-retirada', admin.token, {
+    dias: [1, 2].map((deslocamento) => ({
+      diaDaSemana: diaDaSemanaEmSaoPaulo(deslocamento),
+      periodo: 'Manha',
+      capacidade: 10,
+    })),
   });
   await chamar(request, 'put', '/api/v1/organizacao/publicacao', admin.token, {
     publicada: true,
