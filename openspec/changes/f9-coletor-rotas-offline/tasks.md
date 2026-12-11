@@ -44,11 +44,11 @@
 
 ## 8. Sincronização em lote e conflitos
 
-- [ ] 8.1 Criar `ChaveDeSincronizacao` com índice único por organização e persistir a chave aplicada na mesma transação da execução; verificar com teste de integração de reenvio da mesma chave (RN-07; DT-29; CA-06).
-- [ ] 8.2 Implementar `POST /api/v1/coletor/sincronizacoes` processando item por item, reusando a execução de retirada da v1 e devolvendo resultado por item; verificar com teste de integração de lote misto (RF-16; RN-07; DT-29; CA-06).
-- [ ] 8.3 Classificar como conflito as retiradas canceladas, recusadas, coletadas, reagendadas ou fora da rota ativa, sem aplicar nada; verificar com testes de integração de cada motivo (RN-08; RF-16; CA-06).
-- [ ] 8.4 Manter conflitos no dispositivo até decisão explícita do coletor, sem descarte automático; verificar com teste de componente de fila com conflito (RN-08; CA-06).
-- [ ] 8.5 Exibir resultado por item após sincronizar, com motivo em português e ação para revisar conflitos; verificar com teste de componente (RF-16; RNF-08; CA-06).
+- [x] 8.1 Criar `ChaveDeSincronizacao` com índice único por organização e persistir a chave aplicada na mesma transação da execução; verificar com teste de integração de reenvio da mesma chave (RN-07; DT-29; CA-06).
+- [x] 8.2 Implementar `POST /api/v1/coletor/sincronizacoes` processando item por item, reusando a execução de retirada da v1 e devolvendo resultado por item; verificar com teste de integração de lote misto (RF-16; RN-07; DT-29; CA-06).
+- [x] 8.3 Classificar como conflito as retiradas canceladas, recusadas, coletadas, reagendadas ou fora da rota ativa, sem aplicar nada; verificar com testes de integração de cada motivo (RN-08; RF-16; CA-06).
+- [x] 8.4 Manter conflitos no dispositivo até decisão explícita do coletor, sem descarte automático; verificar com teste de componente de fila com conflito (RN-08; CA-06).
+- [x] 8.5 Exibir resultado por item após sincronizar, com motivo em português e ação para revisar conflitos; verificar com teste de componente (RF-16; RNF-08; CA-06).
 
 ## 9. Isolamento, testes e entrega
 

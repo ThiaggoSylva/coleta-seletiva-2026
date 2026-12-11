@@ -5,6 +5,7 @@ using ColetaSeletiva.Application.Acesso.RegistroDeCidadao;
 using ColetaSeletiva.Application.Acesso.RegistroDeOrganizacao;
 using ColetaSeletiva.Application.Acesso.Sessao;
 using ColetaSeletiva.Application.Catalogo;
+using ColetaSeletiva.Application.Coletor;
 using ColetaSeletiva.Application.ConsultaPublica;
 using ColetaSeletiva.Application.Emails;
 using ColetaSeletiva.Application.Fotos;
@@ -83,6 +84,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<TransicionarRotaHandler>();
         services.AddScoped<ListarRotasHandler>();
         services.AddScoped<ObterRotaHandler>();
+        services.AddScoped<SincronizarExecucoesHandler>();
         services.AddScoped<ObterDisponibilidadeHandler>();
         services.AddScoped<DefinirDisponibilidadeHandler>();
         services.AddScoped<ListarBloqueiosHandler>();

@@ -106,9 +106,21 @@ export class ArmazenamentoLocalCifrado {
 
     await new Promise<void>((resolver) => {
       const requisicao = indexedDB.deleteDatabase(NOME_DO_BANCO);
-      requisicao.onsuccess = () => resolver();
-      requisicao.onerror = () => resolver();
-      requisicao.onblocked = () => resolver();
+      let concluido = false;
+      const concluir = () => {
+        if (concluido) {
+          return;
+        }
+
+        concluido = true;
+        clearTimeout(limite);
+        resolver();
+      };
+      // Banco ainda aberto por outra aba não pode travar o logout.
+      const limite = setTimeout(concluir, 1000);
+      requisicao.onsuccess = concluir;
+      requisicao.onerror = concluir;
+      requisicao.onblocked = concluir;
     });
   }
 
