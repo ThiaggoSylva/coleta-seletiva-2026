@@ -272,7 +272,7 @@ public sealed class IsolamentoDoColetorApiTests
         _emailOutroColetor = outroColetorA.Email;
 
         var retiradaA = await CriarRetiradaAsync(_orgA, _emailCidadaoA, data);
-        var retiradaOutro = await CriarRetiradaAsync(_orgA, _emailCidadaoA, data);
+        var retiradaOutro = await CriarRetiradaAsync(_orgA, _emailCidadaoA, data.AddDays(1));
         var retiradaB = await CriarRetiradaAsync(_orgB, emailCidadaoB, data);
 
         _rotaDaOrgA = await MontarRotaAsync(_orgA, retiradaA, data, _orgA.ColetorId);
