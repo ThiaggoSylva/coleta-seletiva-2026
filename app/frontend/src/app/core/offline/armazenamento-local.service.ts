@@ -1,0 +1,153 @@
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { IDBPDatabase, openDB } from 'idb';
+
+/** Tempo de vida dos dados locais da rota (RNF-05; DT-27). */
+export const EXPIRACAO_DOS_DADOS_MS = new InjectionToken<number>('EXPIRACAO_DOS_DADOS_MS', {
+  providedIn: 'root',
+  factory: () => 12 * 60 * 60 * 1000,
+});
+
+const NOME_DO_BANCO = 'coleta-seletiva-coletor';
+const VERSAO_DO_BANCO = 1;
+const STORE_DE_CHAVES = 'chaves';
+const STORE_DE_DADOS = 'dados';
+const ID_DA_CHAVE = 'chave-da-rota';
+const ID_DA_ROTA = 'rota-baixada';
+
+interface EsquemaDoBanco {
+  chaves: { key: string; value: CryptoKey };
+  dados: {
+    key: string;
+    value: { id: string; iv: Uint8Array<ArrayBuffer>; conteudo: ArrayBuffer; expiraEm: number };
+  };
+}
+
+interface RegistroCifrado {
+  id: string;
+  iv: Uint8Array<ArrayBuffer>;
+  conteudo: ArrayBuffer;
+  expiraEm: number;
+}
+
+/**
+ * Guarda a rota baixada no IndexedDB cifrada com AES-GCM. A chave é gerada como
+ * não exportável e fica em store separada; o logout e a expiração apagam banco e
+ * chave (RNF-05; DT-27).
+ */
+@Injectable({ providedIn: 'root' })
+export class ArmazenamentoLocalCifrado {
+  private readonly expiracaoMs = inject(EXPIRACAO_DOS_DADOS_MS);
+  private banco: Promise<IDBPDatabase<EsquemaDoBanco>> | null = null;
+  private chave: Promise<CryptoKey> | null = null;
+
+  async salvarRota(rota: unknown): Promise<void> {
+    const chave = await this.obterChave();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const conteudo = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      chave,
+      new TextEncoder().encode(JSON.stringify(rota)),
+    );
+
+    await this.gravarRegistro({
+      id: ID_DA_ROTA,
+      iv,
+      conteudo,
+      expiraEm: Date.now() + this.expiracaoMs,
+    });
+  }
+
+  async obterRota<T>(): Promise<T | null> {
+    const registro = await this.lerRegistro();
+    if (registro === null) {
+      return null;
+    }
+
+    if (registro.expiraEm <= Date.now()) {
+      await this.limparTudo();
+      return null;
+    }
+
+    const chave = await this.obterChave();
+    const claro = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: registro.iv },
+      chave,
+      registro.conteudo,
+    );
+
+    return JSON.parse(new TextDecoder().decode(claro)) as T;
+  }
+
+  /** Apaga o banco e descarta a chave. Chamado no logout e na expiração. */
+  async limparTudo(): Promise<void> {
+    const banco = this.banco;
+    this.banco = null;
+    this.chave = null;
+
+    if (banco !== null) {
+      try {
+        (await banco).close();
+      } catch {
+        // Banco que nunca abriu não precisa de fechamento.
+      }
+    }
+
+    if (typeof indexedDB === 'undefined') {
+      return;
+    }
+
+    await new Promise<void>((resolver) => {
+      const requisicao = indexedDB.deleteDatabase(NOME_DO_BANCO);
+      requisicao.onsuccess = () => resolver();
+      requisicao.onerror = () => resolver();
+      requisicao.onblocked = () => resolver();
+    });
+  }
+
+  private async gravarRegistro(registro: RegistroCifrado): Promise<void> {
+    const banco = await this.abrirBanco();
+    await banco.put(STORE_DE_DADOS, registro, registro.id);
+  }
+
+  private async lerRegistro(): Promise<RegistroCifrado | null> {
+    const banco = await this.abrirBanco();
+    const registro = await banco.get(STORE_DE_DADOS, ID_DA_ROTA);
+    return registro ?? null;
+  }
+
+  private obterChave(): Promise<CryptoKey> {
+    this.chave ??= this.carregarOuCriarChave();
+    return this.chave;
+  }
+
+  private async carregarOuCriarChave(): Promise<CryptoKey> {
+    const banco = await this.abrirBanco();
+    const existente = await banco.get(STORE_DE_CHAVES, ID_DA_CHAVE);
+    if (existente !== undefined) {
+      return existente;
+    }
+
+    const nova = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+      'encrypt',
+      'decrypt',
+    ]);
+    await banco.put(STORE_DE_CHAVES, nova, ID_DA_CHAVE);
+    return nova;
+  }
+
+  private abrirBanco(): Promise<IDBPDatabase<EsquemaDoBanco>> {
+    this.banco ??= openDB<EsquemaDoBanco>(NOME_DO_BANCO, VERSAO_DO_BANCO, {
+      upgrade(banco) {
+        if (!banco.objectStoreNames.contains(STORE_DE_CHAVES)) {
+          banco.createObjectStore(STORE_DE_CHAVES);
+        }
+
+        if (!banco.objectStoreNames.contains(STORE_DE_DADOS)) {
+          banco.createObjectStore(STORE_DE_DADOS);
+        }
+      },
+    });
+
+    return this.banco;
+  }
+}

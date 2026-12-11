@@ -1,12 +1,14 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, from, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { API_BASE, CABECALHO_SOLICITADO_COM, VALOR_SOLICITADO_COM } from '../configuracao-api';
+import { ArmazenamentoLocalCifrado } from '../offline/armazenamento-local.service';
 import { ContaAutenticada, Papel, SessaoResposta } from './auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly armazenamentoLocal = inject(ArmazenamentoLocalCifrado);
   private readonly token = signal<string | null>(null);
   private readonly conta = signal<ContaAutenticada | null>(null);
   private renovacao: Observable<boolean> | null = null;
@@ -51,6 +53,7 @@ export class AuthService {
       .post<void>(`${API_BASE}/auth/logout`, {}, { headers: this.cabecalhosDeSessao() })
       .pipe(
         catchError(() => of(void 0)),
+        switchMap(() => from(this.armazenamentoLocal.limparTudo().catch(() => undefined))),
         finalize(() => this.limparSessao()),
         map(() => void 0),
       );
@@ -79,6 +82,7 @@ export class AuthService {
   limparSessao(): void {
     this.token.set(null);
     this.conta.set(null);
+    void this.armazenamentoLocal.limparTudo().catch(() => undefined);
   }
 
   private aplicarSessao(resposta: SessaoResposta): void {
