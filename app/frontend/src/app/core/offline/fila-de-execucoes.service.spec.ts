@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
+import { firstValueFrom } from 'rxjs';
 import { ArmazenamentoLocalCifrado } from './armazenamento-local.service';
 import { FilaDeExecucoesService } from './fila-de-execucoes.service';
 import { RotaBaixada } from './rota-offline.service';
@@ -48,6 +49,7 @@ const QUANTIDADES = [{ tipoResiduoId: '66666666-6666-6666-6666-666666666666', qu
 describe('FilaDeExecucoesService', () => {
   let servico: FilaDeExecucoesService;
   let armazenamento: ArmazenamentoLocalCifrado;
+  let http: HttpTestingController;
 
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
@@ -56,9 +58,11 @@ describe('FilaDeExecucoesService', () => {
     });
     servico = TestBed.inject(FilaDeExecucoesService);
     armazenamento = TestBed.inject(ArmazenamentoLocalCifrado);
+    http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
+    http.verify();
     TestBed.resetTestingModule();
   });
 
@@ -98,6 +102,50 @@ describe('FilaDeExecucoesService', () => {
     expect(segunda.situacao).toBe('pendente');
     expect(servico.pendentes()).toBe(1);
     expect(servico.execucoes()[0].chaveSincronizacao).toBe(chave);
+  });
+
+  it('envia o lote e mantém conflitos e erros no dispositivo', async () => {
+    await armazenamento.salvarRota(ROTA);
+    const chaveAplicada = '99999999-9999-9999-9999-999999999999';
+    const chaveConflito = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    const chaveErro = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+
+    for (const chave of [chaveAplicada, chaveConflito, chaveErro]) {
+      await servico.registrarExecucao({
+        solicitacaoDeRetiradaId: '44444444-4444-4444-4444-444444444444',
+        quantidades: QUANTIDADES,
+        chaveSincronizacao: chave,
+      });
+    }
+
+    const envio = firstValueFrom(servico.sincronizar());
+    const requisicao = http.expectOne('/api/v1/coletor/sincronizacoes');
+    expect(requisicao.request.method).toBe('POST');
+    expect((requisicao.request.body as { execucoes: unknown[] }).execucoes.length).toBe(3);
+    requisicao.flush({
+      resultados: [
+        { chaveSincronizacao: chaveAplicada, situacao: 'aplicado', motivo: null },
+        {
+          chaveSincronizacao: chaveConflito,
+          situacao: 'conflito',
+          motivo: 'A retirada foi cancelada.',
+        },
+        { chaveSincronizacao: chaveErro, situacao: 'erro', motivo: 'Quantidade inválida.' },
+      ],
+    });
+    await envio;
+
+    expect(servico.pendentes()).toBe(0);
+    expect(servico.conflitos()).toBe(1);
+    expect(
+      servico
+        .execucoes()
+        .map((execucao) => execucao.chaveSincronizacao)
+        .sort(),
+    ).toEqual([chaveConflito, chaveErro].sort());
+    expect(
+      servico.execucoes().find((execucao) => execucao.chaveSincronizacao === chaveConflito)?.motivo,
+    ).toBe('A retirada foi cancelada.');
   });
 
   it('recusa localmente a retirada que não pertence à rota baixada', async () => {

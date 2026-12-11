@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FilaDeExecucoesService } from '../../../core/offline/fila-de-execucoes.service';
 import { RotaBaixada, RotaOfflineService } from '../../../core/offline/rota-offline.service';
 
@@ -34,9 +34,41 @@ import { RotaBaixada, RotaOfflineService } from '../../../core/offline/rota-offl
         Pendências de sincronização: <strong>{{ pendentes() }}</strong>
       </p>
 
-      <button type="button" class="botao-secundario mt-4 min-h-11" (click)="atualizar()">
-        Atualizar rota
-      </button>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button type="button" class="botao-secundario min-h-11" (click)="atualizar()">
+          Atualizar rota
+        </button>
+        <button
+          type="button"
+          class="botao-primario min-h-11"
+          [disabled]="sincronizando() || pendentes() === 0"
+          (click)="sincronizar()"
+        >
+          {{ sincronizando() ? 'Sincronizando…' : 'Sincronizar pendências' }}
+        </button>
+      </div>
+
+      @if (aviso(); as mensagem) {
+        <p role="status" class="mt-3 text-sm text-slate-700">{{ mensagem }}</p>
+      }
+
+      @if (conflitos().length > 0) {
+        <section
+          aria-labelledby="titulo-conflitos"
+          class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4"
+        >
+          <h2 id="titulo-conflitos" class="text-base font-semibold text-amber-900">
+            Revisar conflitos
+          </h2>
+          <ul class="mt-2 space-y-2">
+            @for (execucao of conflitos(); track execucao.chaveSincronizacao) {
+              <li class="text-sm text-amber-900">
+                {{ execucao.motivo ?? 'A retirada mudou no servidor.' }}
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
       @if (rota(); as carregada) {
         <ol class="mt-6 space-y-3">
@@ -76,7 +108,12 @@ export class RotaDoColetorPage implements OnDestroy {
 
   protected readonly rota = signal<RotaBaixada | null>(null);
   protected readonly online = signal(true);
+  protected readonly sincronizando = signal(false);
+  protected readonly aviso = signal<string | null>(null);
   protected readonly pendentes = this.fila.pendentes;
+  protected readonly conflitos = computed(() =>
+    this.fila.execucoes().filter((execucao) => execucao.situacao === 'conflito'),
+  );
 
   private readonly aoFicarOnline = (): void => this.online.set(true);
   private readonly aoFicarOffline = (): void => this.online.set(false);
@@ -95,5 +132,29 @@ export class RotaDoColetorPage implements OnDestroy {
   protected async atualizar(): Promise<void> {
     await this.fila.carregar();
     this.rota.set(await this.rotaOffline.obterRotaBaixada());
+  }
+
+  protected sincronizar(): void {
+    if (this.sincronizando() || this.pendentes() === 0) {
+      return;
+    }
+
+    this.sincronizando.set(true);
+    this.aviso.set(null);
+
+    this.fila.sincronizar().subscribe({
+      next: (resposta) => {
+        const aplicados = resposta.resultados.filter((item) => item.situacao === 'aplicado').length;
+        const paraRevisar = resposta.resultados.length - aplicados;
+        this.aviso.set(
+          paraRevisar === 0
+            ? `${aplicados} execução(ões) aplicada(s).`
+            : `${aplicados} aplicada(s); ${paraRevisar} pendente(s) de revisão.`,
+        );
+      },
+      error: () =>
+        this.aviso.set('Sem conexão com o servidor. As execuções continuam no dispositivo.'),
+      complete: () => this.sincronizando.set(false),
+    });
   }
 }

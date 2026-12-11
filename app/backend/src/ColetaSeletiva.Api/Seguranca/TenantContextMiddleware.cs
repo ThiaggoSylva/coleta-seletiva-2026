@@ -37,6 +37,13 @@ public sealed class TenantContextMiddleware
             var ehCidadao = usuario.IsInRole(Papeis.Cidadao);
             var ehOrganizacao = usuario.IsInRole(Papeis.Administrador)
                 || usuario.IsInRole(Papeis.Operador);
+            // O coletor só recebe o escopo da organização nas rotas exclusivas
+            // dele, para não ganhar acesso às demais rotas da equipe.
+            var ehRotaDoColetor = usuario.IsInRole(Papeis.Coletor)
+                && httpContext.GetEndpoint()?.Metadata
+                    .GetOrderedMetadata<IAuthorizeData>()
+                    .Any(autorizacao =>
+                        autorizacao.Policy == PoliticasDeAcesso.SomenteColetor) == true;
 
             if (usuarioId is not null
                 && ehCidadao
@@ -46,7 +53,7 @@ public sealed class TenantContextMiddleware
                 tenantContext.DefinirEscopo(usuarioId.Value, null, ehCidadao: true);
             }
             else if (usuarioId is not null
-                     && ehOrganizacao
+                     && (ehOrganizacao || ehRotaDoColetor)
                      && !ehCidadao
                      && organizacaoId is not null)
             {

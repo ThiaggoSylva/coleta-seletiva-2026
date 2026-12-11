@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
 import { ArmazenamentoLocalCifrado } from '../../../core/offline/armazenamento-local.service';
@@ -49,14 +49,18 @@ async function montarComponente(): Promise<HTMLElement> {
 }
 
 describe('RotaDoColetorPage', () => {
+  let http: HttpTestingController;
+
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
+    http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
+    http.verify();
     TestBed.resetTestingModule();
   });
 
@@ -98,6 +102,49 @@ describe('RotaDoColetorPage', () => {
 
     const elemento = fixture.nativeElement as HTMLElement;
     expect(elemento.textContent).toContain('Pendências de sincronização: 1');
+  });
+
+  it('sincroniza e mostra conflitos com o motivo em português', async () => {
+    await TestBed.inject(ArmazenamentoLocalCifrado).salvarRota(ROTA);
+    const fila = TestBed.inject(FilaDeExecucoesService);
+    const registro = await fila.registrarExecucao({
+      solicitacaoDeRetiradaId: '44444444-4444-4444-4444-444444444444',
+      quantidades: [{ tipoResiduoId: '66666666-6666-6666-6666-666666666666', quantidade: 2 }],
+    });
+    const chave = registro.situacao === 'pendente' ? registro.execucao.chaveSincronizacao : '';
+
+    const fixture = TestBed.createComponent(RotaDoColetorPage);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const botao = (fixture.nativeElement as HTMLElement).querySelector('.botao-primario');
+    expect(botao?.className).toContain('min-h-11');
+    (botao as HTMLButtonElement).click();
+
+    http.expectOne('/api/v1/coletor/sincronizacoes').flush({
+      resultados: [
+        {
+          chaveSincronizacao: chave,
+          situacao: 'conflito',
+          motivo: 'A retirada foi cancelada.',
+        },
+      ],
+    });
+
+    const elemento = fixture.nativeElement as HTMLElement;
+    for (
+      let tentativa = 0;
+      tentativa < 20 && !elemento.textContent?.includes('Revisar conflitos');
+      tentativa++
+    ) {
+      fixture.detectChanges();
+      await new Promise((resolver) => setTimeout(resolver, 10));
+    }
+    fixture.detectChanges();
+
+    expect(elemento.textContent).toContain('Revisar conflitos');
+    expect(elemento.textContent).toContain('A retirada foi cancelada.');
+    expect(elemento.textContent).toContain('1 pendente(s) de revisão');
   });
 
   it('oferece alvos de toque com pelo menos 44 pixels', async () => {

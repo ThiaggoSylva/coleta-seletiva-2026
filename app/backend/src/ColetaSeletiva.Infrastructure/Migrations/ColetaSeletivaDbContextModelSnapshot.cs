@@ -18,7 +18,7 @@ namespace ColetaSeletiva.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -240,6 +240,42 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasDatabaseName("UX_BloqueioData_OrganizacaoId_DataLocal");
 
                     b.ToTable("BloqueioData", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.ChaveDeSincronizacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AplicadaEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("Chave")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ColetorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SolicitacaoDeRetiradaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RotaId");
+
+                    b.HasIndex("SolicitacaoDeRetiradaId");
+
+                    b.HasIndex("OrganizacaoId", "Chave")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ChaveDeSincronizacao_Organizacao_Chave");
+
+                    b.ToTable("ChaveDeSincronizacao", (string)null);
                 });
 
             modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.ConfiguracaoDePeriodo", b =>
@@ -1768,6 +1804,21 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
                         .WithMany()
                         .HasForeignKey("OrganizacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Entidades.ChaveDeSincronizacao", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Rota", null)
+                        .WithMany()
+                        .HasForeignKey("RotaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColetaSeletiva.Domain.Retiradas.SolicitacaoDeRetirada", null)
+                        .WithMany()
+                        .HasForeignKey("SolicitacaoDeRetiradaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
