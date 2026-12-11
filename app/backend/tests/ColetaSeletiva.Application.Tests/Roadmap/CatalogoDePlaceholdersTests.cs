@@ -7,7 +7,6 @@ public sealed class CatalogoDePlaceholdersTests
 {
     private static readonly (string Id, string Fase, string Rota)[] Esperados =
     [
-        ("rotas-coletor", "F9", "/em-breve/rotas-coletor"),
         ("transparencia-impacto", "F10", "/em-breve/transparencia-impacto"),
     ];
 

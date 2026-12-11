@@ -9,10 +9,7 @@ describe('Catálogo de placeholders (espelho do contrato da API)', () => {
         modulo.rota,
         modulo.situacao,
       ]),
-    ).toEqual([
-      ['rotas-coletor', 'F9', '/em-breve/rotas-coletor', 'em_breve'],
-      ['transparencia-impacto', 'F10', '/em-breve/transparencia-impacto', 'em_breve'],
-    ]);
+    ).toEqual([['transparencia-impacto', 'F10', '/em-breve/transparencia-impacto', 'em_breve']]);
   });
 
   it('não expõe campos de dados pessoais ou de organização', () => {

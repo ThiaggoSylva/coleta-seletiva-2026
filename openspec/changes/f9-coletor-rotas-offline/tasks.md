@@ -26,9 +26,9 @@
 
 ## 5. Atualização por mudança de retirada e notificação
 
-- [ ] 5.1 Ajustar a rota ativa quando a retirada for reagendada ou cancelada, incrementando a versão e removendo o item quando sair da janela; verificar com testes de integração de reagendamento e cancelamento (RF-13; RN-06; CA-07).
-- [ ] 5.2 Notificar o coletor atribuído pela infraestrutura de `Notificacao` na mudança de retirada e na alteração da rota; verificar com teste de integração da notificação criada (RF-13; CA-07).
-- [ ] 5.3 Remover o módulo `rotas-coletor` do catálogo de placeholders e substituir a rota `/em-breve/rotas-coletor` pela área real; verificar com testes de integração e de componente que o catálogo não lista o módulo (F12; RF-14).
+- [x] 5.1 Ajustar a rota ativa quando a retirada for reagendada ou cancelada, incrementando a versão e removendo o item quando sair da janela; verificar com testes de integração de reagendamento e cancelamento (RF-13; RN-06; CA-07).
+- [x] 5.2 Notificar o coletor atribuído pela infraestrutura de `Notificacao` na mudança de retirada e na alteração da rota; verificar com teste de integração da notificação criada (RF-13; CA-07).
+- [x] 5.3 Remover o módulo `rotas-coletor` do catálogo de placeholders e substituir a rota `/em-breve/rotas-coletor` pela área real; verificar com testes de integração e de componente que o catálogo não lista o módulo (F12; RF-14).
 
 ## 6. PWA e dados locais cifrados
 

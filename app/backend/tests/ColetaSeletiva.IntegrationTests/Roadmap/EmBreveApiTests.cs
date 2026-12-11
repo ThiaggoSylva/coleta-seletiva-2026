@@ -25,7 +25,6 @@ public sealed class EmBreveApiTests
 
     private static readonly (string Id, string Fase)[] Modulos =
     [
-        ("rotas-coletor", "F9"),
         ("transparencia-impacto", "F10"),
     ];
 
@@ -82,7 +81,6 @@ public sealed class EmBreveApiTests
 
         var tokens = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["rotas-coletor"] = tokenAdmin,
             ["transparencia-impacto"] = null,
         };
 
@@ -129,15 +127,11 @@ public sealed class EmBreveApiTests
         var tokenAdmin = CriarToken(Papeis.Administrador, comOrganizacao: true);
         var tokenOperador = CriarToken(Papeis.Operador, comOrganizacao: true);
 
-        var anonimo = await EnviarAsync(cliente, "/api/v1/em-breve/rotas-coletor", null);
-        Assert.AreEqual(HttpStatusCode.Unauthorized, anonimo.StatusCode);
-
         var transparenciaAnonima = await EnviarAsync(cliente, "/api/v1/em-breve/transparencia-impacto", null);
         Assert.AreEqual(HttpStatusCode.NotImplemented, transparenciaAnonima.StatusCode);
 
-        await AssertarPapelAsync(cliente, tokenCidadao, "rotas-coletor", HttpStatusCode.Forbidden);
-        await AssertarPapelAsync(cliente, tokenAdmin, "rotas-coletor", HttpStatusCode.NotImplemented);
-        await AssertarPapelAsync(cliente, tokenOperador, "rotas-coletor", HttpStatusCode.NotImplemented);
+        var desconhecido = await EnviarAsync(cliente, "/api/v1/em-breve/rotas-coletor", null);
+        Assert.AreEqual(HttpStatusCode.NotFound, desconhecido.StatusCode);
     }
 
     [TestMethod]

@@ -14,15 +14,6 @@ export interface ModuloEmBreve {
 
 export const CATALOGO_DE_PLACEHOLDERS: readonly ModuloEmBreve[] = [
   {
-    id: 'rotas-coletor',
-    titulo: 'Rotas do coletor',
-    descricao:
-      'Acompanhamento das rotas de coleta e das retiradas programadas pela equipe da organização.',
-    fase: 'F9',
-    rota: '/em-breve/rotas-coletor',
-    situacao: 'em_breve',
-  },
-  {
     id: 'transparencia-impacto',
     titulo: 'Transparência e impacto',
     descricao:
