@@ -32,9 +32,9 @@
 
 ## 6. PWA e dados locais cifrados
 
-- [ ] 6.1 Configurar manifest e service worker com app shell versionado, sem cache de respostas autenticadas de `/api`; verificar com teste do service worker e inspeção do cache em build de produção (RF-14; RNF-05; DT-27).
-- [ ] 6.2 Implementar o armazenamento local com `idb` cifrado em AES-GCM, chave não exportável em store separada e expiração configurável; verificar com teste unitário de cifra, expiração e impossibilidade de exportar a chave (RNF-05; CA-06; DT-27).
-- [ ] 6.3 Implementar o download da rota para uso offline e a remoção de banco e chave no logout; verificar com teste de componente que a rota abre sem rede e que o logout apaga os dados (RF-14; RNF-05; CA-06).
+- [x] 6.1 Configurar manifest e service worker com app shell versionado, sem cache de respostas autenticadas de `/api`; verificar com teste do service worker e inspeção do cache em build de produção (RF-14; RNF-05; DT-27).
+- [x] 6.2 Implementar o armazenamento local com `idb` cifrado em AES-GCM, chave não exportável em store separada e expiração configurável; verificar com teste unitário de cifra, expiração e impossibilidade de exportar a chave (RNF-05; CA-06; DT-27).
+- [x] 6.3 Implementar o download da rota para uso offline e a remoção de banco e chave no logout; verificar com teste de componente que a rota abre sem rede e que o logout apaga os dados (RF-14; RNF-05; CA-06).
 
 ## 7. Execução offline
 

@@ -1,6 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
+import { IDBFactory } from 'fake-indexeddb';
+import { firstValueFrom } from 'rxjs';
+import { ArmazenamentoLocalCifrado } from '../offline/armazenamento-local.service';
 import { ContaAutenticada, SessaoResposta } from './auth.models';
 import { AuthService } from './auth.service';
 
@@ -84,17 +88,32 @@ describe('AuthService', () => {
     expect(servico.autenticado()).toBe(false);
   });
 
-  it('limpa a sessão no logout mesmo quando a API falha', () => {
+  it('limpa a sessão no logout mesmo quando a API falha', async () => {
     servico.login('ana@example.org', 'SenhaForte!123').subscribe();
     http.expectOne('/api/v1/auth/login').flush(criarSessao('token-logout'));
 
-    servico.logout().subscribe();
+    const encerramento = firstValueFrom(servico.logout());
     const logout = http.expectOne('/api/v1/auth/logout');
     expect(logout.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
     logout.flush(null, { status: 500, statusText: 'Server Error' });
+    await encerramento;
 
     expect(servico.autenticado()).toBe(false);
     expect(servico.contaAtual()).toBeNull();
+  });
+
+  it('apaga os dados locais da rota quando a sessão termina', async () => {
+    globalThis.indexedDB = new IDBFactory();
+    const armazenamento = TestBed.inject(ArmazenamentoLocalCifrado);
+    await armazenamento.salvarRota({ id: 'rota-1', itens: [] });
+
+    servico.login('ana@example.org', 'SenhaForte!123').subscribe();
+    http.expectOne('/api/v1/auth/login').flush(criarSessao('token-dados-locais'));
+    const encerramento = firstValueFrom(servico.logout());
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await encerramento;
+
+    expect(await armazenamento.obterRota()).toBeNull();
   });
 
   it('atualiza nome e e-mail da conta em memória', () => {
