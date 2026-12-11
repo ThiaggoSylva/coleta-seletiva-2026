@@ -3,7 +3,7 @@
   "short_name": "Rota do coletor",
   "description": "Rota do dia do coletor, com execução offline e sincronização ao reconectar.",
   "lang": "pt-BR",
-  "start_url": "/",
+  "start_url": "/coletor",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

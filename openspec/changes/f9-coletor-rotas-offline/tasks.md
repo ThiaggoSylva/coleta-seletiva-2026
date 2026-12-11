@@ -38,9 +38,9 @@
 
 ## 7. Execução offline
 
-- [ ] 7.1 Implementar o registro local de execução com quantidades por tipo, instante local e `ChaveSincronizacao` gerada antes da gravação; verificar com teste unitário de chave estável entre tentativas (RF-15; RN-07; CA-06).
-- [ ] 7.2 Recusar localmente execução de retirada fora da rota baixada; verificar com teste de componente (RF-15; RN-06; CA-06).
-- [ ] 7.3 Exibir estado online/offline, contador de pendências e alvos de toque adequados na área do coletor; verificar com teste de componente e inspeção de acessibilidade (RNF-08; CA-11).
+- [x] 7.1 Implementar o registro local de execução com quantidades por tipo, instante local e `ChaveSincronizacao` gerada antes da gravação; verificar com teste unitário de chave estável entre tentativas (RF-15; RN-07; CA-06).
+- [x] 7.2 Recusar localmente execução de retirada fora da rota baixada; verificar com teste de componente (RF-15; RN-06; CA-06).
+- [x] 7.3 Exibir estado online/offline, contador de pendências e alvos de toque adequados na área do coletor; verificar com teste de componente e inspeção de acessibilidade (RNF-08; CA-11).
 
 ## 8. Sincronização em lote e conflitos
 

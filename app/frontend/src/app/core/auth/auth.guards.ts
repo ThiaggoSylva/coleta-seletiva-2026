@@ -54,8 +54,12 @@ export function papelGuard(...papeis: Papel[]): CanActivateFn {
           return true;
         }
 
-        return auth.possuiPapel('Cidadao')
-          ? router.createUrlTree(['/cidadao/perfil'])
+        if (auth.possuiPapel('Cidadao')) {
+          return router.createUrlTree(['/cidadao/perfil']);
+        }
+
+        return auth.possuiPapel('Coletor')
+          ? router.createUrlTree(['/coletor'])
           : router.createUrlTree(['/organizacao/inicio']);
       },
       () => loginComRetorno(router, estado.url),

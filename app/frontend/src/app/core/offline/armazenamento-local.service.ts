@@ -12,7 +12,7 @@ const VERSAO_DO_BANCO = 1;
 const STORE_DE_CHAVES = 'chaves';
 const STORE_DE_DADOS = 'dados';
 const ID_DA_CHAVE = 'chave-da-rota';
-const ID_DA_ROTA = 'rota-baixada';
+const CHAVE_DA_ROTA = 'rota-baixada';
 
 interface EsquemaDoBanco {
   chaves: { key: string; value: CryptoKey };
@@ -30,9 +30,9 @@ interface RegistroCifrado {
 }
 
 /**
- * Guarda a rota baixada no IndexedDB cifrada com AES-GCM. A chave é gerada como
- * não exportável e fica em store separada; o logout e a expiração apagam banco e
- * chave (RNF-05; DT-27).
+ * Guarda os dados do coletor no IndexedDB cifrados com AES-GCM. A chave é
+ * gerada como não exportável e fica em store separada; o logout e a expiração
+ * apagam banco e chave (RNF-05; DT-27).
  */
 @Injectable({ providedIn: 'root' })
 export class ArmazenamentoLocalCifrado {
@@ -40,25 +40,33 @@ export class ArmazenamentoLocalCifrado {
   private banco: Promise<IDBPDatabase<EsquemaDoBanco>> | null = null;
   private chave: Promise<CryptoKey> | null = null;
 
-  async salvarRota(rota: unknown): Promise<void> {
-    const chave = await this.obterChave();
+  salvarRota(rota: unknown): Promise<void> {
+    return this.salvarDado(CHAVE_DA_ROTA, rota);
+  }
+
+  obterRota<T>(): Promise<T | null> {
+    return this.obterDado<T>(CHAVE_DA_ROTA);
+  }
+
+  async salvarDado(chave: string, valor: unknown): Promise<void> {
+    const chaveDeCifra = await this.obterChave();
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const conteudo = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv },
-      chave,
-      new TextEncoder().encode(JSON.stringify(rota)),
+      chaveDeCifra,
+      new TextEncoder().encode(JSON.stringify(valor)),
     );
 
     await this.gravarRegistro({
-      id: ID_DA_ROTA,
+      id: chave,
       iv,
       conteudo,
       expiraEm: Date.now() + this.expiracaoMs,
     });
   }
 
-  async obterRota<T>(): Promise<T | null> {
-    const registro = await this.lerRegistro();
+  async obterDado<T>(chave: string): Promise<T | null> {
+    const registro = await this.lerRegistro(chave);
     if (registro === null) {
       return null;
     }
@@ -68,10 +76,10 @@ export class ArmazenamentoLocalCifrado {
       return null;
     }
 
-    const chave = await this.obterChave();
+    const chaveDeCifra = await this.obterChave();
     const claro = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: registro.iv },
-      chave,
+      chaveDeCifra,
       registro.conteudo,
     );
 
@@ -109,9 +117,9 @@ export class ArmazenamentoLocalCifrado {
     await banco.put(STORE_DE_DADOS, registro, registro.id);
   }
 
-  private async lerRegistro(): Promise<RegistroCifrado | null> {
+  private async lerRegistro(chave: string): Promise<RegistroCifrado | null> {
     const banco = await this.abrirBanco();
-    const registro = await banco.get(STORE_DE_DADOS, ID_DA_ROTA);
+    const registro = await banco.get(STORE_DE_DADOS, chave);
     return registro ?? null;
   }
 
