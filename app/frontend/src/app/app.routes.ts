@@ -19,6 +19,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/publico/publico.routes').then((m) => m.PUBLICO_ROUTES),
   },
   {
+    path: 'coletor',
+    loadChildren: () => import('./features/coletor/coletor.routes').then((m) => m.COLETOR_ROUTES),
+  },
+  {
     path: 'organizacao',
     loadChildren: () =>
       import('./features/organizacao/organizacao.routes').then((m) => m.ORGANIZACAO_ROUTES),
