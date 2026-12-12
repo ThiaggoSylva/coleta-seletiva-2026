@@ -1156,3 +1156,64 @@ Configuração nova: pasta de fotos (fora de `wwwroot`), limites de tamanho, dim
 - Aprovação técnica: solicitante, sem designação nominal de papel; nenhuma revisão técnica independente registrada nesta revisão.
 - Próximo passo: a mudança SDD `openspec/changes/f8-pontos-fotos/` (proposal, design, spec e tasks) foi criada em 2026-12-06 e validada com `openspec validate f8-pontos-fotos --strict`; a implementação em `app/` começa em F8-A após a revisão das tarefas.
 - Ordem sugerida: F8-A (entidades e migration; crédito transacional; extrato e níveis; código do cidadão) e depois F8-B (storage; upload e validação; aprovação e serving público).
+
+## 15. F10 — impacto, verificação e administração da plataforma
+
+Implementa `docs/prd-desafios.md:RF-17–RF-22`, `RN-09`, `RN-10`, `RNF-06`, `RNF-07` e
+`CA-08`–`CA-10`, conforme `DT-30`–`DT-32` e a revisão de produto da seção 12.5 do PRD.
+
+### 15.1 Modelo e isolamento
+
+- `FatorImpacto` é global: tipo de resíduo, valor com seis casas, unidade do fator, fonte, versão,
+  vigência e criação. É imutável na prática: corrigir encerra a vigência anterior e cria outra versão.
+  A unicidade é `(TipoResiduoId, Versao)` e não há vigências sobrepostas para o mesmo tipo.
+- `VerificacaoOrganizacao` é append-only: organização, estado, motivo, ator e data. O estado atual é a
+  última decisão; rejeitar e revogar exigem motivo. Não há exclusão nem edição.
+- `Organizacao.ImpactoPublico` guarda a decisão da organização de expor a estimativa agregada.
+- O papel `AdministradorDaPlataforma` não tem organização. `TenantContext` ganhou o escopo global;
+  a guarda de tenant libera somente esse papel, e as consultas globais usam `IgnoreQueryFilters`
+  explicitamente, sem liberar dados pessoais. As policies separam a plataforma da organização.
+- O primeiro Administrador da plataforma é criado por configuração na inicialização; sem as
+  variáveis, nada é criado e nenhuma rota pública existe para o papel.
+
+### 15.2 Contratos (relativos a `/api/v1`)
+
+| Rota | Acesso | Regras |
+| --- | --- | --- |
+| `GET /plataforma/fatores-impacto` | Administrador da plataforma | Lista fatores com tipo, unidade, fonte, versão e vigência |
+| `POST /plataforma/fatores-impacto` | Administrador da plataforma | Cria versão; 409 para versão repetida ou vigência sobreposta; audita |
+| `GET /plataforma/organizacoes` | Administrador da plataforma | Fila com estado, motivo e data; sem contato, e-mail ou PII |
+| `POST /plataforma/organizacoes/{id}/verificacao` | Administrador da plataforma | Em análise, verificar, rejeitar e revogar; motivo obrigatório em rejeição/revogação; audita |
+| `GET /organizacao/impacto?de=&ate=` | Administrador da organização | Estimativa por período, tipo e unidade, com fonte e versão |
+| `GET/PUT /organizacao/transparencia` | Administrador da organização | Lê e alterna a publicação da estimativa; audita a mudança |
+| `GET /publico/organizacoes` | Público | Publicadas, verificadas primeiro, com selo; sem PII |
+| `GET /publico/organizacoes/{id}/transparencia?de=&ate=` | Público | 404 se não publicada ou sem transparência; agregado, com aviso e sem PII |
+| `POST /publico/pontos/busca` | Público | Inclui `organizacaoVerificada` e ordena verificadas antes |
+
+### 15.3 Cálculo e privacidade
+
+A estimativa soma `quantidade real × fator vigente na data local de cada registro`, por tipo, e
+agrupa totais pela unidade do fator; unidades diferentes nunca são somadas. Ajustes de volume entram
+como registros negativos do próprio tipo e corrigem a estimativa. Tipo sem fator fica fora dos itens e
+aparece em `tiposSemFator`. O relatório sempre traz o aviso de estimativa, a fonte e a versão usadas.
+A resposta pública não inclui nome de cidadão, contato, endereço de retirada ou qualquer identificador
+pessoal, e o Administrador da plataforma não recebe esses campos em nenhuma rota.
+
+### 15.4 Migration e testes
+
+- Migration `F10ImpactoEVerificacao`: cria `FatorImpacto`, `VerificacaoOrganizacao`, o índice único de
+  versão e a coluna `Organizacao.ImpactoPublico` com valor padrão falso; é aditiva e não altera dados.
+- Testes de domínio: validação de fator, vigência, encerramento e transições de verificação.
+- Integração `ImpactoEVerificacaoApiTests`: CA-08 (15.000 kgCO2e para 10.000 kg com fator 1,5; fonte e
+  versão; tipo sem fator; ajuste; fator novo não reescreve o passado), CA-09 (verificação com motivo,
+  auditoria, selo e prioridade) e CA-10 (organização recebe 403 na plataforma; lista sem PII).
+- Frontend: área da plataforma (verificações e fatores), transparência pública com lista e detalhe,
+  alternância da publicação no perfil da organização e remoção do placeholder de roadmap.
+
+### 15.5 Validação e handoff
+
+- Estado: **validado para SDD em 2026-12-12** pela aprovação do solicitante nesta conversa; `DT-30` a
+  `DT-32` já estavam confirmadas e o handoff foi liberado para a mudança SDD `f10-impacto-verificacao`.
+- Aprovação de produto: `docs/prd-desafios.md` seção 12.5.
+- Deploy da v2 no MonsterASP.NET (`DT-33`) não faz parte deste PR: é gate operacional e exige
+  autorização explícita, plano validado, backup, restore ensaiado e migrations no banco do provedor.

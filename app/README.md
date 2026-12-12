@@ -286,6 +286,10 @@ bash app/scripts/apply-migrations.sh
 
 export ConnectionStrings__ColetaSeletiva="Server=127.0.0.1,14330;Database=ColetaSeletiva;User Id=sa;Password=<senha-local>;Encrypt=True;TrustServerCertificate=True;"
 export Jwt__SigningKey="<chave-efemera-com-32-bytes-ou-mais>"
+# Opcional: cria o primeiro Administrador da plataforma no início, sem rota pública (RF-20; DT-31).
+# Sem estas variáveis, nenhuma conta da plataforma é criada.
+export Plataforma__Administrador__Email="plataforma@example.org"
+export Plataforma__Administrador__Senha="<senha-forte-com-12-ou-mais-caracteres>"
 cd app/e2e
 npm test
 
