@@ -34,6 +34,7 @@ public sealed class ImpactoEVerificacaoApiTests
     private static Guid _organizacaoBId;
     private static Guid _tipoComFatorId;
     private static Guid _tipoSemFatorId;
+    private static Guid _operadorId;
 
     [ClassInitialize]
     public static void Inicializar(TestContext _)
@@ -336,6 +337,7 @@ public sealed class ImpactoEVerificacaoApiTests
         };
         Assert.IsTrue((await usuarios.CreateAsync(plataforma, Senha)).Succeeded);
         Assert.IsTrue((await usuarios.AddToRoleAsync(plataforma, Papeis.AdministradorDaPlataforma)).Succeeded);
+        _operadorId = plataforma.Id;
 
         var admin = new Usuario
         {
@@ -388,7 +390,7 @@ public sealed class ImpactoEVerificacaoApiTests
                  DataLocal, Motivo, CriadoEmUtc)
             VALUES
                 ({Guid.NewGuid()}, {organizacaoId}, {tipoResiduoId}, {quantidade}, {"Retirada"},
-                 {null}, {null}, {null}, {null}, {Guid.NewGuid()}, {"Operador de teste"},
+                 {null}, {null}, {null}, {null}, {_operadorId}, {"Operador de teste"},
                  {DateTimeOffset.UtcNow}, {dataLocal}, {null}, {DateTimeOffset.UtcNow})
             """);
     }
