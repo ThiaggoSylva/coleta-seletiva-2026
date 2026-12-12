@@ -2,7 +2,7 @@
 
 ## 1. Revisão do planejamento (gate F9)
 
-- [ ] 1.1 Validar a mudança com `openspec validate f9-coletor-rotas-offline --strict` e revisar proposal, specs, design e tasks com a equipe; registrar o resultado antes de tocar em código (RF-11–16; RN-05–08; CA-06, CA-07, CA-11; DT-27–DT-29).
+- [x] 1.1 Validar a mudança com `openspec validate f9-coletor-rotas-offline --strict` e revisar proposal, specs, design e tasks com a equipe; registrar o resultado antes de tocar em código (RF-11–16; RN-05–08; CA-06, CA-07, CA-11; DT-27–DT-29).
 
 ## 2. Papel Coletor e gestão de coletores
 
