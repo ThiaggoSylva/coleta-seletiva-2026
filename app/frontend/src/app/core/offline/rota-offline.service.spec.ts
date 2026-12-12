@@ -61,6 +61,48 @@ describe('RotaOfflineService', () => {
     expect(local?.baixadaEm).toBeTruthy();
   });
 
+  it('guarda no dispositivo apenas os campos previstos da rota', async () => {
+    const promessa = firstValueFrom(servico.baixarRotaDoColetor());
+    http.expectOne((requisicao) => requisicao.url === '/api/v1/coletor/rotas').flush([ROTA]);
+    http.expectOne(`/api/v1/coletor/rotas/${ROTA.id}`).flush(ROTA);
+    http
+      .expectOne('/api/v1/publico/tipos')
+      .flush([{ id: '66666666-6666-6666-6666-666666666666', nome: 'Papel', unidade: 'kg' }]);
+    await promessa;
+
+    const local = await servico.obterRotaBaixada();
+    expect(Object.keys(local ?? {}).sort()).toEqual(
+      [
+        'id',
+        'data',
+        'periodo',
+        'coletorUsuarioId',
+        'estado',
+        'versao',
+        'itens',
+        'baixadaEm',
+        'tipos',
+      ].sort(),
+    );
+    expect(Object.keys(local?.itens[0] ?? {}).sort()).toEqual(
+      [
+        'solicitacaoDeRetiradaId',
+        'ordem',
+        'origemDaOrdem',
+        'ativa',
+        'nomeCidadao',
+        'telefoneCidadao',
+        'municipioNome',
+        'bairro',
+        'rua',
+        'numero',
+      ].sort(),
+    );
+    expect(local?.tipos).toEqual([
+      { id: '66666666-6666-6666-6666-666666666666', nome: 'Papel', unidade: 'kg' },
+    ]);
+  });
+
   it('apaga os dados locais quando a sessão termina', async () => {
     const promessa = firstValueFrom(servico.baixarRota(ROTA.id));
     http.expectOne(`/api/v1/rotas/${ROTA.id}`).flush(ROTA);

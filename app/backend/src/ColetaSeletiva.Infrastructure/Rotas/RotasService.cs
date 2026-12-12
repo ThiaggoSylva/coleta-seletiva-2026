@@ -81,6 +81,67 @@ internal sealed class RotasService : IRotas
             : Result.Ok(await MapearAsync(rota, cancellationToken));
     }
 
+    public async Task<IReadOnlyList<RotaResposta>> ListarDoColetorAsync(
+        Guid organizacaoId,
+        Guid coletorUsuarioId,
+        FiltroDeRotas filtro,
+        CancellationToken cancellationToken = default)
+    {
+        var consulta = _dbContext
+            .Rotas
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(rota => rota.Itens)
+            .Where(rota => rota.OrganizacaoId == organizacaoId
+                && rota.ColetorUsuarioId == coletorUsuarioId);
+
+        if (filtro?.Data is DateOnly data)
+        {
+            consulta = consulta.Where(rota => rota.DataLocal == data);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro?.Periodo))
+        {
+            if (!Enum.TryParse<PeriodoDeRetirada>(
+                    filtro.Periodo,
+                    ignoreCase: true,
+                    out var periodo))
+            {
+                return [];
+            }
+
+            consulta = consulta.Where(rota => rota.Periodo == periodo);
+        }
+
+        var rotas = await consulta
+            .OrderBy(rota => rota.DataLocal)
+            .ThenBy(rota => rota.Periodo)
+            .ToListAsync(cancellationToken);
+
+        return await MapearVariasAsync(rotas, cancellationToken);
+    }
+
+    public async Task<Result<RotaResposta>> ObterDoColetorAsync(
+        Guid organizacaoId,
+        Guid coletorUsuarioId,
+        Guid rotaId,
+        CancellationToken cancellationToken = default)
+    {
+        var rota = await _dbContext
+            .Rotas
+            .IgnoreQueryFilters()
+            .Include(candidata => candidata.Itens)
+            .FirstOrDefaultAsync(
+                candidata => candidata.Id == rotaId
+                    && candidata.OrganizacaoId == organizacaoId
+                    && candidata.ColetorUsuarioId == coletorUsuarioId,
+                cancellationToken);
+
+        return rota is null
+            ? Result.Fail<RotaResposta>(new ErroNaoEncontrado("Rota não encontrada."))
+            : Result.Ok(await MapearAsync(rota, cancellationToken));
+    }
+
     public async Task<Result<RotaResposta>> MontarAsync(
         Guid organizacaoId,
         Guid atorUsuarioId,

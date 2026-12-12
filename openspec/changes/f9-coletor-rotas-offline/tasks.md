@@ -52,12 +52,12 @@
 
 ## 9. Isolamento, testes e entrega
 
-- [ ] 9.1 Cobrir isolamento do coletor às próprias rotas e à própria organização, com identificadores conhecidos, em listagem, download, execução e sincronização; verificar com testes de integração 404 e ausência de vazamento (RNF-06; CA-10).
-- [ ] 9.2 Cobrir ausência de dados pessoais de cidadãos em log, resposta e store local além do necessário à rota; verificar com teste que falha se surgir campo não previsto (RNF-02; RNF-05).
-- [ ] 9.3 Estender a suíte E2E com o fluxo do coletor em viewport de celular: baixar rota, executar, sincronizar e ver conflito; verificar com `npx playwright test` nos dois projetos (RF-14–16; CA-06; CA-11).
-- [ ] 9.4 Executar `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`, `npm test`, `npm run build` e `npm run format:check`, registrando os resultados e a ausência de regressão (CA-06, CA-07, CA-11).
-- [ ] 9.5 Revisar o diff em relação à `main` para confirmar ausência de segredo, dado pessoal, dependência não autorizada e alteração de contrato existente; verificar com inspeção do diff (RNF-06; DT-27).
-- [ ] 9.6 Conferir a rastreabilidade RF-11–16, RN-05–08, RNF-05/06/08, CA-06/07/10/11, DT-27–29 e F9, com matriz no PR (F9).
+- [x] 9.1 Cobrir isolamento do coletor às próprias rotas e à própria organização, com identificadores conhecidos, em listagem, download, execução e sincronização; verificar com testes de integração 404 e ausência de vazamento (RNF-06; CA-10).
+- [x] 9.2 Cobrir ausência de dados pessoais de cidadãos em log, resposta e store local além do necessário à rota; verificar com teste que falha se surgir campo não previsto (RNF-02; RNF-05).
+- [x] 9.3 Estender a suíte E2E com o fluxo do coletor em viewport de celular: baixar rota, executar, sincronizar e ver conflito; verificar com `npx playwright test` nos dois projetos (RF-14–16; CA-06; CA-11).
+- [x] 9.4 Executar `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`, `npm test`, `npm run build` e `npm run format:check`, registrando os resultados e a ausência de regressão (CA-06, CA-07, CA-11).
+- [x] 9.5 Revisar o diff em relação à `main` para confirmar ausência de segredo, dado pessoal, dependência não autorizada e alteração de contrato existente; verificar com inspeção do diff (RNF-06; DT-27).
+- [x] 9.6 Conferir a rastreabilidade RF-11–16, RN-05–08, RNF-05/06/08, CA-06/07/10/11, DT-27–29 e F9, com matriz no PR (F9).
 
 ## Workflow follow-up
 

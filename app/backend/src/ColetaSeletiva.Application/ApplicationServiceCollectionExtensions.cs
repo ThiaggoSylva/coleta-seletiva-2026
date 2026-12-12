@@ -85,6 +85,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ListarRotasHandler>();
         services.AddScoped<ObterRotaHandler>();
         services.AddScoped<SincronizarExecucoesHandler>();
+        services.AddScoped<ListarRotasDoColetorHandler>();
+        services.AddScoped<ObterRotaDoColetorHandler>();
         services.AddScoped<ObterDisponibilidadeHandler>();
         services.AddScoped<DefinirDisponibilidadeHandler>();
         services.AddScoped<ListarBloqueiosHandler>();

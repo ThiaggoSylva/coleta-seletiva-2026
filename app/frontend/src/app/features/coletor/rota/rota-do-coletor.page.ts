@@ -35,6 +35,14 @@ import { RotaBaixada, RotaOfflineService } from '../../../core/offline/rota-offl
       </p>
 
       <div class="mt-4 flex flex-wrap gap-3">
+        <button
+          type="button"
+          class="botao-secundario min-h-11"
+          [disabled]="baixando()"
+          (click)="baixar()"
+        >
+          {{ baixando() ? 'Baixando…' : 'Baixar rota' }}
+        </button>
         <button type="button" class="botao-secundario min-h-11" (click)="atualizar()">
           Atualizar rota
         </button>
@@ -91,6 +99,39 @@ import { RotaBaixada, RotaOfflineService } from '../../../core/offline/rota-offl
                   Ligar para {{ item.telefoneCidadao }}
                 </a>
               }
+
+              @if (item.ativa) {
+                <form
+                  class="mt-3 flex flex-wrap items-end gap-3"
+                  (submit)="registrarExecucao(item, $event)"
+                >
+                  <label class="campo">
+                    <span class="campo-rotulo">Quantidade</span>
+                    <input
+                      type="number"
+                      name="quantidade"
+                      min="0.1"
+                      step="0.1"
+                      value="1"
+                      class="mt-1 w-24"
+                      [attr.aria-label]="'Quantidade de ' + (item.nomeCidadao ?? 'retirada')"
+                    />
+                  </label>
+                  <label class="campo">
+                    <span class="campo-rotulo">Tipo</span>
+                    <select
+                      name="tipo"
+                      class="mt-1"
+                      [attr.aria-label]="'Tipo de resíduo de ' + (item.nomeCidadao ?? 'retirada')"
+                    >
+                      @for (tipo of carregada.tipos ?? []; track tipo.id) {
+                        <option [value]="tipo.id">{{ tipo.nome }} ({{ tipo.unidade }})</option>
+                      }
+                    </select>
+                  </label>
+                  <button type="submit" class="botao-primario min-h-11">Registrar execução</button>
+                </form>
+              }
             </li>
           }
         </ol>
@@ -109,6 +150,7 @@ export class RotaDoColetorPage implements OnDestroy {
   protected readonly rota = signal<RotaBaixada | null>(null);
   protected readonly online = signal(true);
   protected readonly sincronizando = signal(false);
+  protected readonly baixando = signal(false);
   protected readonly aviso = signal<string | null>(null);
   protected readonly pendentes = this.fila.pendentes;
   protected readonly conflitos = computed(() =>
@@ -132,6 +174,61 @@ export class RotaDoColetorPage implements OnDestroy {
   protected async atualizar(): Promise<void> {
     await this.fila.carregar();
     this.rota.set(await this.rotaOffline.obterRotaBaixada());
+  }
+
+  protected baixar(): void {
+    if (this.baixando()) {
+      return;
+    }
+
+    this.baixando.set(true);
+    this.aviso.set(null);
+
+    this.rotaOffline.baixarRotaDoColetor().subscribe({
+      next: (rota) => {
+        this.baixando.set(false);
+
+        if (rota === null) {
+          this.aviso.set('Nenhuma rota atribuída a você.');
+          return;
+        }
+
+        this.rota.set(rota);
+        this.aviso.set('Rota baixada para uso offline.');
+      },
+      error: () => {
+        this.baixando.set(false);
+        this.aviso.set('Não foi possível baixar a rota. Verifique a conexão.');
+      },
+    });
+  }
+
+  protected async registrarExecucao(
+    item: RotaBaixada['itens'][number],
+    evento: Event,
+  ): Promise<void> {
+    evento.preventDefault();
+
+    const formulario = evento.currentTarget as HTMLFormElement;
+    const dados = new FormData(formulario);
+    const tipoResiduoId = String(dados.get('tipo') ?? '');
+    const quantidade = Number(dados.get('quantidade') ?? 0);
+
+    if (tipoResiduoId.length === 0 || !Number.isFinite(quantidade) || quantidade <= 0) {
+      this.aviso.set('Informe o tipo e a quantidade da execução.');
+      return;
+    }
+
+    const resultado = await this.fila.registrarExecucao({
+      solicitacaoDeRetiradaId: item.solicitacaoDeRetiradaId,
+      quantidades: [{ tipoResiduoId, quantidade }],
+    });
+
+    this.aviso.set(
+      resultado.situacao === 'pendente'
+        ? 'Execução registrada no dispositivo.'
+        : 'A retirada não pertence à rota baixada.',
+    );
   }
 
   protected sincronizar(): void {
