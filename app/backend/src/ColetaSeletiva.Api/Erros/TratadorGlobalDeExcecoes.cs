@@ -47,6 +47,8 @@ public sealed class TratadorGlobalDeExcecoes : IExceptionHandler
             .IsEnvironment("Testing"))
         {
             problema.Extensions["tipoDaExcecao"] = exception.GetType().Name;
+            problema.Extensions["detalheDaExcecao"] =
+                exception.InnerException?.Message ?? exception.Message;
         }
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
