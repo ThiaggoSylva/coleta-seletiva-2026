@@ -205,7 +205,7 @@ public sealed class ImpactoEVerificacaoApiTests
         var banco = escopo.ServiceProvider.GetRequiredService<ColetaSeletivaDbContext>();
         var auditoria = await banco.Auditorias
             .IgnoreQueryFilters()
-            .Where(item => item.OrganizacaoId == _organizacaoBId
+            .Where(item => item.EntidadeId == _organizacaoBId
                 && item.Acao == "plataforma.organizacao.verificacao.alterada")
             .OrderByDescending(item => item.OcorridoEmUtc)
             .FirstOrDefaultAsync();

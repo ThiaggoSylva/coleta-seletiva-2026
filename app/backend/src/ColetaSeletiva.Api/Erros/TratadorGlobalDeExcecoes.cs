@@ -42,15 +42,6 @@ public sealed class TratadorGlobalDeExcecoes : IExceptionHandler
         problema.Extensions["code"] = CodigosDeErro.ErroInterno;
         problema.Extensions["traceId"] = httpContext.TraceIdentifier;
 
-        // Diagnóstico apenas no ambiente de testes; não expõe tipo nem mensagem em produção.
-        if (httpContext.RequestServices.GetRequiredService<IWebHostEnvironment>()
-            .IsEnvironment("Testing"))
-        {
-            problema.Extensions["tipoDaExcecao"] = exception.GetType().Name;
-            problema.Extensions["detalheDaExcecao"] =
-                exception.InnerException?.Message ?? exception.Message;
-        }
-
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
         await httpContext.Response.WriteAsJsonAsync(
             problema,

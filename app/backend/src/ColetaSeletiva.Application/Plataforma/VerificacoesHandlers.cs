@@ -88,8 +88,11 @@ public sealed class DecidirVerificacaoHandler
             }
 
             await _auditoria.RegistrarAsync(
+                // A auditoria é global: o ator da plataforma não pertence à organização,
+                // e a chave composta de auditoria exige ator e organização coerentes.
+                // A organização afetada fica no próprio registro e no campo alterado.
                 new EventoDeAuditoria(
-                    OrganizacaoId: organizacaoId,
+                    OrganizacaoId: null,
                     AtorUsuarioId: atorId,
                     Acao: resultado.Value.Estado == Domain.Verificacao.EstadoDeVerificacao.Verificada
                         ? AcoesAuditadas.OrganizacaoVerificada
@@ -98,7 +101,7 @@ public sealed class DecidirVerificacaoHandler
                     EntidadeId: organizacaoId,
                     CorrelacaoId: correlacaoId,
                     OcorridoEmUtc: _relogio.GetUtcNow(),
-                    CamposAlterados: $"estado={resultado.Value.Estado};motivo={resultado.Value.Motivo}"),
+                    CamposAlterados: $"organizacaoId={organizacaoId};estado={resultado.Value.Estado};motivo={resultado.Value.Motivo}"),
                 cancellationToken);
 
             await transacao.CommitAsync(cancellationToken);
