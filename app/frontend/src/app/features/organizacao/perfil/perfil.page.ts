@@ -213,6 +213,38 @@ const TIPOS_DE_ORGANIZACAO: { valor: TipoOrganizacao; rotulo: string }[] = [
           </div>
 
           <div class="rounded-md bg-white p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-semibold">Transparência de impacto</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                  Quando habilitada, a página pública mostra a estimativa agregada de impacto,
+                  sempre como estimativa e com a fonte e a versão dos fatores. Nenhum dado pessoal é
+                  publicado.
+                </p>
+              </div>
+              <span
+                class="rounded-full px-3 py-1 text-sm font-medium"
+                [class]="
+                  impactoPublico()
+                    ? 'bg-emerald-100 text-emerald-900'
+                    : 'bg-slate-100 text-slate-700'
+                "
+              >
+                {{ impactoPublico() ? 'Pública' : 'Privada' }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="mt-4 rounded-md border border-emerald-700 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+              [disabled]="salvando() !== null"
+              (click)="alternarImpactoPublico()"
+            >
+              {{ impactoPublico() ? 'Ocultar estimativa' : 'Publicar estimativa' }}
+            </button>
+          </div>
+
+          <div class="rounded-md bg-white p-5 shadow-sm">
             <h2 class="text-lg font-semibold">Municípios atendidos</h2>
             <p class="mt-1 text-sm text-slate-600">
               Pontos de coleta só podem ser cadastrados nos municípios selecionados aqui.
@@ -425,6 +457,7 @@ export class PerfilPage implements OnInit {
   protected readonly tiposDeOrganizacao = TIPOS_DE_ORGANIZACAO;
 
   protected readonly perfil = signal<PerfilDaOrganizacao | null>(null);
+  protected readonly impactoPublico = signal(false);
   protected readonly tiposCatalogo = signal<TipoResiduo[]>([]);
   protected readonly municipios = signal<Municipio[]>([]);
   protected readonly resultadosMunicipio = signal<Municipio[]>([]);
@@ -458,9 +491,14 @@ export class PerfilPage implements OnInit {
     this.carregando.set(true);
     this.erroDeCarga.set(null);
 
-    forkJoin({ perfil: this.servico.obter(), tipos: this.catalogo.listarTipos() }).subscribe({
-      next: ({ perfil, tipos }) => {
+    forkJoin({
+      perfil: this.servico.obter(),
+      tipos: this.catalogo.listarTipos(),
+      impacto: this.servico.obterImpactoPublico(),
+    }).subscribe({
+      next: ({ perfil, tipos, impacto }) => {
         this.tiposCatalogo.set(tipos);
+        this.impactoPublico.set(impacto.impactoPublico);
         this.aplicarPerfil(perfil);
         this.carregando.set(false);
       },
@@ -514,6 +552,29 @@ export class PerfilPage implements OnInit {
         this.perfil.set({ ...perfil, publicada: resposta.publicada });
         this.mensagem.set(
           resposta.publicada ? 'Organização publicada.' : 'Organização despublicada.',
+        );
+      },
+      error: (erro: unknown) => {
+        this.salvando.set(null);
+        this.erroDeAcao.set(mensagemDeErro(erro));
+      },
+    });
+  }
+
+  protected alternarImpactoPublico(): void {
+    const novo = !this.impactoPublico();
+    this.erroDeAcao.set(null);
+    this.mensagem.set(null);
+    this.salvando.set('impacto');
+
+    this.servico.definirImpactoPublico(novo).subscribe({
+      next: (resposta) => {
+        this.salvando.set(null);
+        this.impactoPublico.set(resposta.impactoPublico);
+        this.mensagem.set(
+          resposta.impactoPublico
+            ? 'Estimativa de impacto publicada.'
+            : 'Estimativa de impacto ocultada.',
         );
       },
       error: (erro: unknown) => {

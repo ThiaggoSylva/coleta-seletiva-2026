@@ -33,6 +33,18 @@ export const routes: Routes = [
       import('./features/emails/descadastrar.page').then((m) => m.DescadastrarEmailPage),
   },
   {
+    path: 'transparencia',
+    loadChildren: () =>
+      import('./features/publico/transparencia/transparencia.routes').then(
+        (m) => m.TRANSPARENCIA_ROUTES,
+      ),
+  },
+  {
+    path: 'plataforma',
+    loadChildren: () =>
+      import('./features/plataforma/plataforma.routes').then((m) => m.PLATAFORMA_ROUTES),
+  },
+  {
     path: 'em-breve',
     loadChildren: () => import('./features/roadmap/roadmap.routes').then((m) => m.ROADMAP_ROUTES),
   },

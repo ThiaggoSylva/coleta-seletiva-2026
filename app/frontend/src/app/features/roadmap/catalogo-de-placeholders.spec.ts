@@ -1,25 +1,7 @@
 import { CATALOGO_DE_PLACEHOLDERS } from './catalogo-de-placeholders';
 
 describe('Catálogo de placeholders (espelho do contrato da API)', () => {
-  it('contém exatamente os módulos restantes com fases e rotas estáveis', () => {
-    expect(
-      CATALOGO_DE_PLACEHOLDERS.map((modulo) => [
-        modulo.id,
-        modulo.fase,
-        modulo.rota,
-        modulo.situacao,
-      ]),
-    ).toEqual([['transparencia-impacto', 'F10', '/em-breve/transparencia-impacto', 'em_breve']]);
-  });
-
-  it('não expõe campos de dados pessoais ou de organização', () => {
-    const permitidos = ['descricao', 'fase', 'id', 'rota', 'situacao', 'titulo'];
-
-    CATALOGO_DE_PLACEHOLDERS.forEach((modulo) => {
-      expect(Object.keys(modulo).sort()).toEqual(permitidos);
-      Object.values(modulo).forEach((valor) => {
-        expect(valor).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/);
-      });
-    });
+  it('fica vazio depois da entrega da F10', () => {
+    expect(CATALOGO_DE_PLACEHOLDERS).toEqual([]);
   });
 });

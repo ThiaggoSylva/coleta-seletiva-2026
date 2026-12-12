@@ -77,4 +77,14 @@ export class PerfilService {
   definirPublicacao(publicada: boolean): Observable<{ publicada: boolean }> {
     return this.http.put<{ publicada: boolean }>(`${this.base}/publicacao`, { publicada });
   }
+
+  obterImpactoPublico(): Observable<{ impactoPublico: boolean }> {
+    return this.http.get<{ impactoPublico: boolean }>(`${this.base}/transparencia`);
+  }
+
+  definirImpactoPublico(impactoPublico: boolean): Observable<{ impactoPublico: boolean }> {
+    return this.http.put<{ impactoPublico: boolean }>(`${this.base}/transparencia`, {
+      impactoPublico,
+    });
+  }
 }

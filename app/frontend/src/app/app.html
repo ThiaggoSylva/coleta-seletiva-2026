@@ -112,6 +112,20 @@
             Meu código
           </a>
         }
+        @if (auth.possuiPapel('AdministradorDaPlataforma') && !auth.trocaSenhaPendente()) {
+          <a
+            routerLink="/plataforma/verificacoes"
+            class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            Verificações
+          </a>
+          <a
+            routerLink="/plataforma/fatores-impacto"
+            class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            Fatores de impacto
+          </a>
+        }
         <a
           routerLink="/acesso/trocar-senha"
           class="rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
@@ -152,10 +166,10 @@
   <footer class="mx-auto mt-16 max-w-5xl px-6 pb-10 text-xs text-slate-500">
     <p>Coleta Seletiva · pontos de entrega voluntária de resíduos · dados públicos do IBGE</p>
     <a
-      routerLink="/em-breve/transparencia-impacto"
+      routerLink="/transparencia"
       class="mt-2 inline-block font-medium text-emerald-800 underline hover:text-emerald-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
     >
-      Transparência e impacto (em breve)
+      Transparência e impacto
     </a>
   </footer>
 </main>
