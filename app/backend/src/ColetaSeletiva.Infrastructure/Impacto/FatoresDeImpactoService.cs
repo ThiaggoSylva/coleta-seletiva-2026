@@ -63,12 +63,16 @@ internal sealed class FatoresDeImpactoService : IFatoresDeImpacto
                     $"Já existe a versão {entrada.Versao} para este tipo; escolha outra versão."));
         }
 
-        if (existentes.Any(fator => fator.VigenteEm(entrada.VigenteDe)))
+        // Um fator aberto anterior é encerrado na véspera; só bloqueia uma vigência que
+        // comece na mesma data ou depois e já cubra a nova data de início.
+        if (existentes.Any(fator => fator.VigenteDe == entrada.VigenteDe
+                || (fator.VigenteDe > entrada.VigenteDe
+                    && fator.VigenteEm(entrada.VigenteDe))))
         {
             return Result.Fail<FatorDeImpactoResposta>(
                 new ErroDeConflito(
                     "vigencia_de_fator_sobreposta",
-                    "Já existe fator vigente nessa data; informe uma data posterior ou encerre a vigência atual."));
+                    "Já existe fator com início nessa data ou posterior; informe outra data."));
         }
 
         var anterior = existentes

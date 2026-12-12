@@ -279,6 +279,8 @@ public sealed class ImpactoEVerificacaoApiTests
             {
                 ["LimitesDeTaxa:ConsultaPublica:PermitLimit"] = "1000",
                 ["LimitesDeTaxa:ConsultaPublica:WindowSeconds"] = "60",
+                ["LimitesDeTaxa:Login:PermitLimit"] = "1000",
+                ["LimitesDeTaxa:Login:WindowSeconds"] = "60",
             });
 
         await using var escopo = _fabrica.Services.CreateAsyncScope();
