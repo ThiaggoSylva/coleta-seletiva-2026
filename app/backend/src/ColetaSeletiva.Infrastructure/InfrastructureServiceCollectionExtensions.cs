@@ -8,6 +8,8 @@ using ColetaSeletiva.Application.Catalogo;
 using ColetaSeletiva.Application.Coletor;
 using ColetaSeletiva.Application.ConsultaPublica;
 using ColetaSeletiva.Application.Fotos;
+using ColetaSeletiva.Application.Impacto;
+using ColetaSeletiva.Application.Plataforma;
 using ColetaSeletiva.Application.PerfilDaOrganizacao;
 using ColetaSeletiva.Application.Pontos;
 using ColetaSeletiva.Application.Persistencia;
@@ -21,6 +23,7 @@ using ColetaSeletiva.Infrastructure.Coletor;
 using ColetaSeletiva.Infrastructure.ConsultaPublica;
 using ColetaSeletiva.Infrastructure.Fotos;
 using ColetaSeletiva.Infrastructure.FontesPublicas;
+using ColetaSeletiva.Infrastructure.Impacto;
 using ColetaSeletiva.Infrastructure.Importacao;
 using ColetaSeletiva.Infrastructure.Perfis;
 using ColetaSeletiva.Infrastructure.Pontos;
@@ -92,6 +95,14 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPainelDeVolumes, PainelDeVolumesService>();
         services.AddScoped<INotificacoes, NotificacoesService>();
         services.AddScoped<IConsultaPublicaDePontos, ConsultaPublicaDePontos>();
+        services.AddScoped<IFatoresDeImpacto, FatoresDeImpactoService>();
+        services.AddScoped<IImpactoAmbiental, ImpactoAmbientalService>();
+        services.AddScoped<OrganizacoesPublicasService>();
+        services.AddScoped<IOrganizacoesPublicas>(provedor =>
+            provedor.GetRequiredService<OrganizacoesPublicasService>());
+        services.AddScoped<IPublicacaoDeImpacto>(provedor =>
+            provedor.GetRequiredService<OrganizacoesPublicasService>());
+        services.AddScoped<IVerificacoesDeOrganizacoes, VerificacoesDeOrganizacoesService>();
         services.AddScoped<IAutenticacaoDeContas, AutenticacaoDeContas>();
         services.AddScoped<IAlteracaoDeSenha, AlteracaoDeSenha>();
         services.AddScoped<IRepositorioDeRefreshTokens, RepositorioDeRefreshTokens>();

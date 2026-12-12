@@ -34,13 +34,6 @@ public sealed class EmBreveController : ControllerBase
         return Ok(_consultar.Listar());
     }
 
-    [HttpGet("transparencia-impacto")]
-    [AllowAnonymous]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status501NotImplemented)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public IActionResult TransparenciaImpacto() => Detalhe("transparencia-impacto");
-
     /// <summary>
     /// Rotas literais acima têm precedência; este fallback responde 404 para
     /// identificadores fora do catálogo, sem revelar o valor recebido.
@@ -54,12 +47,4 @@ public sealed class EmBreveController : ControllerBase
         return this.ParaProblemDetailsDeModuloNaoEncontrado();
     }
 
-    private IActionResult Detalhe(string id)
-    {
-        var modulo = _consultar.ObterPorId(id);
-
-        return modulo is null
-            ? this.ParaProblemDetailsDeModuloNaoEncontrado()
-            : this.ParaProblemDetailsDeEmBreve(modulo);
-    }
 }

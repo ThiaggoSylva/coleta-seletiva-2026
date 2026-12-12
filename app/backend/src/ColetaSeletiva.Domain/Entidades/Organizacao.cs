@@ -43,6 +43,12 @@ public sealed class Organizacao
 
     public bool Publicada { get; private set; }
 
+    /// <summary>
+    /// Organização autorizou publicar a estimativa agregada de impacto na transparência
+    /// pública (RF-19). A estimativa nunca inclui dados pessoais.
+    /// </summary>
+    public bool ImpactoPublico { get; private set; }
+
     public DateTimeOffset CriadoEmUtc { get; private set; }
 
     public DateTimeOffset AtualizadoEmUtc { get; private set; }
@@ -128,6 +134,12 @@ public sealed class Organizacao
     public void DefinirPublicacao(bool publicada, DateTimeOffset agora)
     {
         Publicada = publicada;
+        AtualizadoEmUtc = agora.ToUniversalTime();
+    }
+
+    public void DefinirImpactoPublico(bool impactoPublico, DateTimeOffset agora)
+    {
+        ImpactoPublico = impactoPublico;
         AtualizadoEmUtc = agora.ToUniversalTime();
     }
 

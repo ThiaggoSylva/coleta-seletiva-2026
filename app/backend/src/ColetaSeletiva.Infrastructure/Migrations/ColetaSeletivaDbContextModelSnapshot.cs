@@ -539,6 +539,9 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
 
+                    b.Property<bool>("ImpactoPublico")
+                        .HasColumnType("bit");
+
                     b.Property<int>("LimiteSolicitacoesAbertas")
                         .HasColumnType("int");
 
@@ -1126,6 +1129,52 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.ToTable("FotoPonto", (string)null);
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Impacto.FatorDeImpacto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CriadoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Fonte")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TipoResiduoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Unidade")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("Versao")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("VigenteAte")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("VigenteDe")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipoResiduoId", "Versao")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FatorImpacto_Tipo_Versao");
+
+                    b.HasIndex("TipoResiduoId", "VigenteDe")
+                        .HasDatabaseName("IX_FatorImpacto_Tipo_Vigencia");
+
+                    b.ToTable("FatorImpacto", (string)null);
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.CodigoDoCidadao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1518,6 +1567,37 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .HasDatabaseName("UX_SolicitacaoItem_SolicitacaoId_TipoResiduoId");
 
                     b.ToTable("SolicitacaoItem", (string)null);
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Verificacao.VerificacaoDaOrganizacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AtorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("OcorridoEmUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("OrganizacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizacaoId", "OcorridoEmUtc")
+                        .HasDatabaseName("IX_VerificacaoOrganizacao_Organizacao_Data");
+
+                    b.ToTable("VerificacaoOrganizacao", (string)null);
                 });
 
             modelBuilder.Entity("ColetaSeletiva.Infrastructure.Identidade.Usuario", b =>
@@ -2036,6 +2116,15 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ColetaSeletiva.Domain.Impacto.FatorDeImpacto", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.TipoResiduo", null)
+                        .WithMany()
+                        .HasForeignKey("TipoResiduoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ColetaSeletiva.Domain.Pontos.CodigoDoCidadao", b =>
                 {
                     b.HasOne("ColetaSeletiva.Infrastructure.Identidade.Usuario", null)
@@ -2157,6 +2246,15 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.HasOne("ColetaSeletiva.Domain.Entidades.TipoResiduo", null)
                         .WithMany()
                         .HasForeignKey("TipoResiduoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ColetaSeletiva.Domain.Verificacao.VerificacaoDaOrganizacao", b =>
+                {
+                    b.HasOne("ColetaSeletiva.Domain.Entidades.Organizacao", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizacaoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

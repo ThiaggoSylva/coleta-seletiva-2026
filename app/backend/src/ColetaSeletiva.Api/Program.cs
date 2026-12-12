@@ -88,6 +88,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(
         PoliticasDeAcesso.SomenteColetor,
         policy => policy.RequireRole(Papeis.Coletor));
+    options.AddPolicy(
+        PoliticasDeAcesso.SomenteAdministradorDaPlataforma,
+        policy => policy.RequireRole(Papeis.AdministradorDaPlataforma));
 });
 builder.Services
     .AddControllers()
@@ -161,6 +164,14 @@ await using (var escopo = app.Services.CreateAsyncScope())
 
     var bancoDeNiveis = escopo.ServiceProvider.GetRequiredService<ColetaSeletivaDbContext>();
     await FaixaDeNivelSeeder.GarantirFaixasAsync(bancoDeNiveis, configuracaoDeNiveis);
+
+    // Primeiro Administrador da plataforma criado por configuração, sem rota pública
+    // (RF-20; DT-31). Sem as variáveis, nada é criado.
+    var gerenciadorPlataforma = escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+    await AdministradorDaPlataformaSeeder.GarantirAdministradorAsync(
+        gerenciadorPlataforma,
+        app.Configuration["Plataforma:Administrador:Email"],
+        app.Configuration["Plataforma:Administrador:Senha"]);
 }
 
 app.MapOpenApi();

@@ -1,5 +1,6 @@
 using ColetaSeletiva.Api.Erros;
 using ColetaSeletiva.Api.Seguranca;
+using ColetaSeletiva.Application.Impacto;
 using ColetaSeletiva.Application.PerfilDaOrganizacao;
 using ColetaSeletiva.Application.Pontos;
 using Microsoft.AspNetCore.Authorization;
@@ -20,6 +21,9 @@ public sealed class OrganizacaoController : ControllerBase
     private readonly DefinirPublicacaoHandler _definirPublicacao;
     private readonly ListarFatoresDePontosHandler _listarFatores;
     private readonly DefinirFatoresDePontosHandler _definirFatores;
+    private readonly CalcularImpactoDaOrganizacaoHandler _calcularImpacto;
+    private readonly ObterImpactoPublicoHandler _obterImpactoPublico;
+    private readonly DefinirImpactoPublicoHandler _definirImpactoPublico;
 
     public OrganizacaoController(
         ObterPerfilDaOrganizacaoHandler obterPerfil,
@@ -29,7 +33,10 @@ public sealed class OrganizacaoController : ControllerBase
         DefinirTiposHabilitadosHandler definirTipos,
         DefinirPublicacaoHandler definirPublicacao,
         ListarFatoresDePontosHandler listarFatores,
-        DefinirFatoresDePontosHandler definirFatores)
+        DefinirFatoresDePontosHandler definirFatores,
+        CalcularImpactoDaOrganizacaoHandler calcularImpacto,
+        ObterImpactoPublicoHandler obterImpactoPublico,
+        DefinirImpactoPublicoHandler definirImpactoPublico)
     {
         _obterPerfil = obterPerfil;
         _atualizarPerfil = atualizarPerfil;
@@ -39,6 +46,62 @@ public sealed class OrganizacaoController : ControllerBase
         _definirPublicacao = definirPublicacao;
         _listarFatores = listarFatores;
         _definirFatores = definirFatores;
+        _calcularImpacto = calcularImpacto;
+        _obterImpactoPublico = obterImpactoPublico;
+        _definirImpactoPublico = definirImpactoPublico;
+    }
+
+    /// <summary>Estimativa de impacto por período, sempre com fonte e versão (RF-18).</summary>
+    [HttpGet("impacto")]
+    [ProducesResponseType<RelatorioDeImpactoResposta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ObterImpacto(
+        [FromQuery] DateOnly de,
+        [FromQuery] DateOnly ate,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _calcularImpacto.ExecutarAsync(de, ate, cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
+    }
+
+    [HttpGet("transparencia")]
+    [ProducesResponseType<ImpactoPublicoResposta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterTransparencia(CancellationToken cancellationToken)
+    {
+        var resultado = await _obterImpactoPublico.ExecutarAsync(cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
+    }
+
+    /// <summary>Liga ou desliga a estimativa pública da organização (RF-19).</summary>
+    [HttpPut("transparencia")]
+    [ProducesResponseType<ImpactoPublicoResposta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DefinirTransparencia(
+        DefinirImpactoPublicoEntrada entrada,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _definirImpactoPublico.ExecutarAsync(
+            entrada,
+            Request.ObterCorrelacaoId(),
+            cancellationToken);
+
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
     }
 
     [HttpGet("fatores-pontos")]

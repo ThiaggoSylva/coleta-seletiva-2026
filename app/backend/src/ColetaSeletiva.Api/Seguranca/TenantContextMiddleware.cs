@@ -37,6 +37,7 @@ public sealed class TenantContextMiddleware
             var ehCidadao = usuario.IsInRole(Papeis.Cidadao);
             var ehOrganizacao = usuario.IsInRole(Papeis.Administrador)
                 || usuario.IsInRole(Papeis.Operador);
+            var ehPlataforma = usuario.IsInRole(Papeis.AdministradorDaPlataforma);
             // O coletor só recebe o escopo da organização nas rotas exclusivas
             // dele e na troca de senha do primeiro acesso, para não ganhar
             // acesso às demais rotas da equipe.
@@ -50,6 +51,14 @@ public sealed class TenantContextMiddleware
                         StringComparison.OrdinalIgnoreCase));
 
             if (usuarioId is not null
+                && ehPlataforma
+                && !ehCidadao
+                && !ehOrganizacao
+                && organizacaoId is null)
+            {
+                tenantContext.DefinirEscopoDaPlataforma(usuarioId.Value);
+            }
+            else if (usuarioId is not null
                 && ehCidadao
                 && !ehOrganizacao
                 && organizacaoId is null)
