@@ -208,6 +208,18 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
         AtualizadoEmUtc = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>Aponta a duplicata para outro candidato do mesmo lote (RN-14; DT-44).</summary>
+    public void MarcarDuplicado(Guid duplicadoDeId)
+    {
+        if (Situacao != SituacaoCandidato.Pendente)
+        {
+            throw new InvalidOperationException("Somente candidato Pendente pode ser marcado como duplicado.");
+        }
+
+        DuplicadoDeId = duplicadoDeId;
+        AtualizadoEmUtc = DateTimeOffset.UtcNow;
+    }
+
     public void MarcarAprovado(Guid pontoDeColetaId, DateTimeOffset agora)
     {
         if (Situacao != SituacaoCandidato.Pendente)
