@@ -33,4 +33,15 @@ Fora do escopo: importar pontos externos para o banco, adaptadores de datasets m
 - Dependência de endpoints públicos do Overpass e do Nominatim: mitigada com cache de 10 minutos, timeout de 8 s, aviso na interface e degradação para apenas os pontos cadastrados; a política de uso precisa de revisão antes de uso intenso.
 - Cobertura e qualidade dos dados variam por município; a interface identifica a origem externa e oferece link para o registro original.
 - Sem migration: rollback por configuração (`FontesPublicas__Pontos__Ativa=false`) ou revert do PR.
-- Pendente: executar os testes de integração com SQL Server (incluindo a mescla de pontos externos) em ambiente com Docker e revisar a interface em execução.
+- Os testes de integração, incluindo a mescla de pontos externos, rodam no CI da `main` e passam. A inspeção visual em execução não foi registrada nesta entrega.
+
+## Fechamento
+
+A F11 já estava na `main` desde o commit `7ab07f0`, com o adaptador Overpass, a mescla na consulta
+pública, os testes e a tela. Faltava o arquivamento da mudança OpenSpec.
+
+- Spec consolidada em `openspec/specs/pontos-de-fontes-publicas/spec.md` (4 requisitos) e
+  `openspec/specs/consulta-publica/spec.md` (1 requisito).
+- Mudança movida para `openspec/changes/archive/2026-12-13-f11-pontos-fontes-publicas`.
+- `openspec validate --specs --strict` passou nas 9 specs.
+- Os 6 checks do CI da `main` estavam verdes no commit `46390b0`, que já contém o código da F11.
