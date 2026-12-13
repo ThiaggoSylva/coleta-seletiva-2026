@@ -39,3 +39,4 @@
 
 - [x] 7.1 Rodar build, testes unitários e de frontend, formatação e validar `openspec validate f10-impacto-verificacao --strict`.
 - [x] 7.2 Abrir o PR para a `main` com rastreabilidade, testes executados, riscos e pendências (deploy fora de escopo).
+- [x] 7.3 Arquivar a mudança OpenSpec após a entrega, consolidando a spec em `openspec/specs/impacto-e-verificacao/spec.md`.
