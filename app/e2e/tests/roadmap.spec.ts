@@ -1,68 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
-import {
-  cadastrarCidadao,
-  cadastrarOrganizacao,
-  dadosDaOrganizacao,
-  dadosDoCidadao,
-  entrar,
-  sair,
-} from './apoio';
+import { expect, test } from '@playwright/test';
+import { cadastrarCidadao, cadastrarOrganizacao, dadosDaOrganizacao, dadosDoCidadao, entrar, sair } from './apoio';
 
-interface ExpectativaDeModulo {
-  rota: string;
-  titulo: string;
-  descricao: string;
-  fase: string;
-}
-
-const MODULOS: Record<string, ExpectativaDeModulo> = {
-  transparenciaImpacto: {
-    rota: '/em-breve/transparencia-impacto',
-    titulo: 'Transparência e impacto',
-    descricao:
-      'Divulgação pública dos volumes coletados e da estimativa de impacto ambiental, sem dados pessoais.',
-    fase: 'F10',
-  },
-};
-
-async function verificarConteudoEmBreve(page: Page, modulo: ExpectativaDeModulo): Promise<void> {
-  await expect(page).toHaveURL(new RegExp(`${modulo.rota.replaceAll('/', '\\/')}$`));
-  await expect(page.getByRole('heading', { name: modulo.titulo, exact: true })).toBeVisible();
-  await expect(page.getByText(modulo.descricao)).toBeVisible();
-  await expect(page.getByText(`Fase do roadmap: ${modulo.fase}`, { exact: false })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('ainda não está disponível');
-
-  const secao = page.locator('app-em-breve');
-  expect(await secao.locator('form').count()).toBe(0);
-  expect(await secao.locator('input').count()).toBe(0);
-  expect(await secao.locator('button').count()).toBe(0);
-  expect(await secao.textContent()).not.toMatch(/Ex\.:|\d{2}\/\d{2}\/\d{4}/);
-
-  const transbordo = await page.evaluate(() => {
-    const raiz = document.documentElement;
-    return raiz.scrollWidth - raiz.clientWidth;
-  });
-  expect(transbordo, 'a página não deve ter rolagem horizontal').toBeLessThanOrEqual(1);
-
-  await page.getByRole('link', { name: 'Voltar para pontos de coleta' }).click();
-  await expect(page).toHaveURL(/\/pontos$/);
-  await expect(page.getByRole('heading', { name: 'Onde entregar seus resíduos' })).toBeVisible();
-}
-
-async function verificarPaginaEmBreve(page: Page, modulo: ExpectativaDeModulo): Promise<void> {
-  await page.goto(modulo.rota);
-  await verificarConteudoEmBreve(page, modulo);
-}
-
-test('visitante abre transparência e impacto pelo rodapé, sem formulário ou rolagem horizontal', async ({
-  page,
-}) => {
+test('visitante vê a página pública de transparência pelo rodapé', async ({ page }) => {
   await page.goto('/');
-  const link = page.getByRole('link', { name: 'Transparência e impacto (em breve)' });
+  const link = page.getByRole('link', { name: 'Transparência e impacto', exact: true });
   await expect(link).toBeVisible();
   await link.click();
 
-  await verificarPaginaEmBreve(page, MODULOS.transparenciaImpacto);
+  await expect(page).toHaveURL(/\/transparencia$/);
+  await expect(page.getByRole('heading', { name: 'Transparência e impacto' })).toBeVisible();
 });
 
 test('cidadão abre preferências de e-mail, extrato de pontos e código', async ({ page }) => {
@@ -76,10 +22,6 @@ test('cidadão abre preferências de e-mail, extrato de pontos e código', async
   await expect(page.getByRole('heading', { name: 'Preferências de e-mail' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Solicitação agendada' })).toBeVisible();
 
-  // A navegação usa o link do cabeçalho, sem recarregar o documento: o foco
-  // deste caso é o acesso do cidadão aos módulos. A restauração de sessão em
-  // recarga completa é verificada em acesso.spec.ts, onde a falha de refresh
-  // fica atribuída ao fluxo certo em vez de derrubar a navegação.
   await page.getByRole('link', { name: 'Extrato de pontos' }).click();
   await expect(page).toHaveURL(/\/cidadao\/pontos$/);
   await expect(page.getByRole('heading', { name: 'Meus pontos' })).toBeVisible();
@@ -93,16 +35,6 @@ test('cidadão abre preferências de e-mail, extrato de pontos e código', async
   await expect(page.getByRole('img', { name: /QR do código/ })).toBeVisible();
 });
 
-test('módulos protegidos redirecionam visitante para o login com retorno', async ({ page }) => {
-  for (const modulo of []) {
-    await page.goto(modulo.rota);
-    await expect(page).toHaveURL(
-      new RegExp(`\\/acesso\\/login\\?returnUrl=${modulo.rota.replaceAll('/', '%2F')}$`),
-    );
-    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
-  }
-});
-
 test('navegação oferece apenas os módulos permitidos a cada papel', async ({ page }) => {
   const links = async () =>
     (await page
@@ -113,9 +45,7 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
 
   await page.goto('/');
   expect(await links()).not.toContain('/cidadao/preferencias-email');
-  await expect(
-    page.getByRole('link', { name: 'Transparência e impacto (em breve)' }),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Transparência e impacto', exact: true })).toBeVisible();
 
   const cidadao = dadosDoCidadao();
   await cadastrarCidadao(page, cidadao);
@@ -124,7 +54,6 @@ test('navegação oferece apenas os módulos permitidos a cada papel', async ({ 
   expect(linksCidadao).toContain('/cidadao/preferencias-email');
   expect(linksCidadao).toContain('/cidadao/pontos');
   expect(linksCidadao).toContain('/cidadao/codigo');
-  expect(linksCidadao).not.toContain('/em-breve/rotas-coletor');
 
   await sair(page);
 

@@ -32,6 +32,7 @@ internal sealed class OrganizacaoConfiguration : IEntityTypeConfiguration<Organi
             .IsRequired();
         builder.Property(organizacao => organizacao.LimiteSolicitacoesAbertas).IsRequired();
         builder.Property(organizacao => organizacao.Publicada).IsRequired();
+        builder.Property(organizacao => organizacao.ImpactoPublico).IsRequired();
         builder.Property(organizacao => organizacao.CriadoEmUtc).IsRequired();
         builder.Property(organizacao => organizacao.AtualizadoEmUtc).IsRequired();
         builder.Property(organizacao => organizacao.RowVersion).IsRowVersion();

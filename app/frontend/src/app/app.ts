@@ -10,6 +10,7 @@ const ROTULOS_DE_PAPEL: Record<Papel, string> = {
   Operador: 'Operador',
   Cidadao: 'Cidadão',
   Coletor: 'Coletor',
+  AdministradorDaPlataforma: 'Administrador da plataforma',
 };
 
 @Component({

@@ -264,3 +264,24 @@ Revisão de escopo da F8 (RF-04 a RF-10, RN-01 a RN-04, RNF-02 a RNF-04 e CA-02 
 Consequências aceitas: o nível mostrado na F8 depende de faixas semeadas por configuração; cidadãos com volumes anteriores à fase aparecem com saldo inicial zero; e a F8 não fecha sem o código do cidadão, mesmo sendo P1 no rascunho original.
 
 Nenhuma pendência da seção 12.2 muda de classificação por causa desta revisão. O handoff da F8 para o TDD é o da seção 12.3, com a revisão técnica registrada em `docs/tdd.md` seção 14.
+
+### 12.5 Decisões da fase F10 — revisão de 2026-12-12
+
+Revisão de escopo da F10 (RF-17 a RF-22, RN-09 e RN-10, RNF-06 e RNF-07 e CA-08 a CA-10), sem
+alterar requisitos, regras ou critérios validados em 2026-11-14. O texto já fixava o essencial; esta
+revisão registra os pontos que ficavam em aberto para o desenho técnico.
+
+| Decisão | Registro | Efeito |
+| --- | --- | --- |
+| Provisionamento da plataforma | O primeiro **Administrador da plataforma** é criado na inicialização por configuração (`Plataforma:Administrador:Email` e `Senha`), sem rota pública e sem organização; a troca de senha é exigida no primeiro acesso | RF-20 verificável sem antecipar cadastro público do papel; sem as variáveis, nenhuma conta global é criada |
+| Fatores de impacto | Globais, por tipo, com valor, unidade, fonte, versão e vigência; correção cria nova versão e encerra a anterior, nunca edita o fator usado | RN-09 e RNF-07 verificáveis; mudar o fator não reescreve estimativas passadas |
+| Transparência pública | A organização publica a estimativa por decisão própria; a página mostra a estimativa agregada, com fonte, versão e aviso, sem dados pessoais | RF-19 permanece opcional e sob controle da organização; nenhum dado pessoal aparece no público |
+| Verificação | Estados Não verificada, Em análise, Verificada e Rejeitada; rejeitar e revogar exigem motivo; toda decisão é append-only e auditada | RN-10 verificável; organização verificada recebe selo e aparece antes na consulta pública, e a não verificada continua consultável |
+| Placeholder de roadmap | O módulo `transparencia-impacto` é removido do catálogo de "em breve" nesta fase | Conforme a F12, o placeholder é substituído pela entrega real; o índice de roadmap continua público e vazio |
+
+Consequências aceitas: a fonte dos fatores de impacto ainda depende de validação de domínio para uso
+real (seção 12.2); a estimativa é sempre rotulada e não representa certificação; e o deploy da v2 no
+MonsterASP.NET permanece um gate operacional com autorização explícita, fora desta entrega de código.
+
+Nenhuma pendência da seção 12.2 muda de classificação por causa desta revisão. O handoff da F10 para
+o TDD é o da seção 12.3, com a revisão técnica registrada em `docs/tdd.md` seção 15.

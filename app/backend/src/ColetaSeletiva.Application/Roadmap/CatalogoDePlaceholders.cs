@@ -20,23 +20,15 @@ public interface ICatalogoDePlaceholders
 }
 
 /// <summary>
-/// Fonte canônica dos placeholders de roadmap (DT-38). A lista é criada uma única vez,
-/// em tempo de execução, com textos versionados junto ao código e iguais em todos os ambientes.
+/// Fonte canônica dos placeholders de roadmap (DT-38). A F10 entregou a transparência de
+/// impacto, último módulo anunciado, então o catálogo fica vazio; o índice continua
+/// público e responde 200 com lista vazia.
 /// </summary>
 public sealed class CatalogoDePlaceholders : ICatalogoDePlaceholders
 {
     public const string SituacaoEmBreve = "em_breve";
 
-    private static readonly IReadOnlyList<ModuloEmBreve> Modulos =
-    [
-        new(
-            "transparencia-impacto",
-            "Transparência e impacto",
-            "Divulgação pública dos volumes coletados e da estimativa de impacto ambiental, sem dados pessoais.",
-            "F10",
-            "/em-breve/transparencia-impacto",
-            SituacaoEmBreve),
-    ];
+    private static readonly IReadOnlyList<ModuloEmBreve> Modulos = [];
 
     public IReadOnlyList<ModuloEmBreve> Listar() => Modulos;
 

@@ -97,12 +97,12 @@ describe('App', () => {
     );
   }
 
-  it('oferece apenas o link público de roadmap ao visitante', async () => {
+  it('oferece apenas o link público de transparência ao visitante', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = linksDaPagina(fixture);
 
-    expect(links).toContain('/em-breve/transparencia-impacto');
+    expect(links).toContain('/transparencia');
     expect(links).not.toContain('/em-breve/preferencias-email');
     expect(links).not.toContain('/cidadao/pontos');
     expect(links).not.toContain('/cidadao/codigo');
@@ -153,6 +153,6 @@ describe('App', () => {
     expect(links).not.toContain('/cidadao/pontos');
     expect(links).not.toContain('/cidadao/codigo');
     expect(links).not.toContain('/em-breve/rotas-coletor');
-    expect(links).toContain('/em-breve/transparencia-impacto');
+    expect(links).toContain('/transparencia');
   });
 });

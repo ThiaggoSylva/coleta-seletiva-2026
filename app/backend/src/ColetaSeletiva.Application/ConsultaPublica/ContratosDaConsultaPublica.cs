@@ -38,7 +38,8 @@ public sealed record PontoPublico(
     IReadOnlyList<HorarioDoPontoResposta> Horarios,
     IReadOnlyList<TipoDoPontoResposta> Tipos,
     string? Atribuicao = null,
-    string? UrlDaFonte = null);
+    string? UrlDaFonte = null,
+    bool OrganizacaoVerificada = false);
 
 public sealed record PaginaDePontosPublicos(
     IReadOnlyList<PontoPublico> Itens,

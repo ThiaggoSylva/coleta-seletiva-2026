@@ -88,6 +88,11 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
 
     public DbSet<MensagemEmail> MensagensEmail => Set<MensagemEmail>();
 
+    public DbSet<Domain.Impacto.FatorDeImpacto> FatoresDeImpacto => Set<Domain.Impacto.FatorDeImpacto>();
+
+    public DbSet<Domain.Verificacao.VerificacaoDaOrganizacao> VerificacoesDeOrganizacao =>
+        Set<Domain.Verificacao.VerificacaoDaOrganizacao>();
+
     public DbSet<PreferenciaDeEmail> PreferenciasDeEmail => Set<PreferenciaDeEmail>();
 
     public DbSet<ConfirmacaoDeEmail> ConfirmacoesDeEmail => Set<ConfirmacaoDeEmail>();
@@ -305,6 +310,13 @@ public sealed class ColetaSeletivaDbContext : IdentityDbContext<Usuario, Identit
     private void AplicarGuardaDeTenant()
     {
         if (!_tenantContext.Autenticado)
+        {
+            return;
+        }
+
+        // O Administrador da plataforma não tem organização: suas rotas são globais e
+        // restritas por policy, com dados mínimos e sem PII (RF-20; DT-31).
+        if (_tenantContext.EhAdministradorDaPlataforma)
         {
             return;
         }

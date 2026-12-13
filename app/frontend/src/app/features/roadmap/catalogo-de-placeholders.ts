@@ -12,14 +12,5 @@ export interface ModuloEmBreve {
   readonly situacao: 'em_breve';
 }
 
-export const CATALOGO_DE_PLACEHOLDERS: readonly ModuloEmBreve[] = [
-  {
-    id: 'transparencia-impacto',
-    titulo: 'Transparência e impacto',
-    descricao:
-      'Divulgação pública dos volumes coletados e da estimativa de impacto ambiental, sem dados pessoais.',
-    fase: 'F10',
-    rota: '/em-breve/transparencia-impacto',
-    situacao: 'em_breve',
-  },
-];
+// A F10 entregou a transparência de impacto, último módulo anunciado.
+export const CATALOGO_DE_PLACEHOLDERS: readonly ModuloEmBreve[] = [];

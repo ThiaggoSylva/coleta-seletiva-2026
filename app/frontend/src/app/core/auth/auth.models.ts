@@ -1,4 +1,5 @@
-export type Papel = 'Administrador' | 'Operador' | 'Cidadao' | 'Coletor';
+export type Papel =
+  'Administrador' | 'Operador' | 'Cidadao' | 'Coletor' | 'AdministradorDaPlataforma';
 
 export interface ContaAutenticada {
   id: string;

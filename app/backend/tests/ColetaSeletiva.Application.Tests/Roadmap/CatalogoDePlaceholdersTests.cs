@@ -5,32 +5,12 @@ namespace ColetaSeletiva.Application.Tests.Roadmap;
 [TestClass]
 public sealed class CatalogoDePlaceholdersTests
 {
-    private static readonly (string Id, string Fase, string Rota)[] Esperados =
-    [
-        ("transparencia-impacto", "F10", "/em-breve/transparencia-impacto"),
-    ];
-
     private readonly ICatalogoDePlaceholders _catalogo = new CatalogoDePlaceholders();
 
     [TestMethod]
-    public void Catalogo_contem_exatamente_os_modulos_com_fases_e_rotas_estaveis()
+    public void Catalogo_fica_vazio_depois_da_entrega_da_F10()
     {
-        var modulos = _catalogo.Listar();
-
-        Assert.AreEqual(Esperados.Length, modulos.Count);
-        CollectionAssert.AreEquivalent(
-            Esperados.Select(item => item.Id).ToArray(),
-            modulos.Select(modulo => modulo.Id).ToArray());
-
-        foreach (var esperado in Esperados)
-        {
-            var modulo = modulos.Single(item => item.Id == esperado.Id);
-            Assert.AreEqual(esperado.Fase, modulo.Fase);
-            Assert.AreEqual(esperado.Rota, modulo.Rota);
-            Assert.AreEqual(CatalogoDePlaceholders.SituacaoEmBreve, modulo.Situacao);
-            Assert.IsFalse(string.IsNullOrWhiteSpace(modulo.Titulo));
-            Assert.IsFalse(string.IsNullOrWhiteSpace(modulo.Descricao));
-        }
+        Assert.IsEmpty(_catalogo.Listar());
     }
 
     [TestMethod]
@@ -55,13 +35,9 @@ public sealed class CatalogoDePlaceholdersTests
     }
 
     [TestMethod]
-    public void Consulta_por_id_devolve_modulo_ou_nulo_sem_ecoar_entrada()
+    public void Consulta_por_id_devolve_nulo_sem_ecoar_entrada()
     {
-        foreach (var esperado in Esperados)
-        {
-            Assert.AreEqual(esperado.Id, _catalogo.ObterPorId(esperado.Id)?.Id);
-        }
-
+        Assert.IsNull(_catalogo.ObterPorId("transparencia-impacto"));
         Assert.IsNull(_catalogo.ObterPorId("modulo-inexistente"));
         Assert.IsNull(_catalogo.ObterPorId(string.Empty));
     }
@@ -73,10 +49,8 @@ public sealed class CatalogoDePlaceholdersTests
 
         var modulos = handler.Listar();
 
-        Assert.AreEqual(_catalogo.Listar().Count, modulos.Count);
-        Assert.AreEqual(
-            "transparencia-impacto",
-            handler.ObterPorId("transparencia-impacto")?.Id);
+        Assert.IsEmpty(modulos);
+        Assert.IsNull(handler.ObterPorId("transparencia-impacto"));
         Assert.AreSame(_catalogo.Listar(), modulos);
     }
 }

@@ -53,4 +53,8 @@ public static class AcoesAuditadas
     public const string RotaConcluida = "rota.concluida";
     public const string RotaCancelada = "rota.cancelada";
     public const string RotaEstadoRecusado = "rota.estado.recusado";
+    public const string FatorDeImpactoDefinido = "plataforma.fator-impacto.definido";
+    public const string OrganizacaoVerificada = "plataforma.organizacao.verificada";
+    public const string VerificacaoDeOrganizacaoAlterada = "plataforma.organizacao.verificacao.alterada";
+    public const string ImpactoPublicoAlterado = "organizacao.impacto-publico.alterado";
 }

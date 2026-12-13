@@ -177,6 +177,10 @@ export class LoginPage {
       return '/cidadao/perfil';
     }
 
+    if (conta.papel === 'AdministradorDaPlataforma') {
+      return '/plataforma/verificacoes';
+    }
+
     return conta.papel === 'Administrador' ? '/organizacao/equipe' : '/organizacao/inicio';
   }
 }

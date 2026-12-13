@@ -10,6 +10,8 @@ public sealed class TenantContext : ITenantContext
 
     public bool EhCidadao { get; private set; }
 
+    public bool EhAdministradorDaPlataforma { get; private set; }
+
     public Guid? UsuarioId { get; private set; }
 
     public Guid? OrganizacaoId { get; private set; }
@@ -19,6 +21,7 @@ public sealed class TenantContext : ITenantContext
         Autenticado = false;
         EscopoValido = false;
         EhCidadao = false;
+        EhAdministradorDaPlataforma = false;
         UsuarioId = null;
         OrganizacaoId = null;
     }
@@ -47,8 +50,24 @@ public sealed class TenantContext : ITenantContext
         Autenticado = true;
         EscopoValido = true;
         EhCidadao = ehCidadao;
+        EhAdministradorDaPlataforma = false;
         UsuarioId = usuarioId;
         OrganizacaoId = organizacaoId;
+    }
+
+    public void DefinirEscopoDaPlataforma(Guid usuarioId)
+    {
+        if (usuarioId == Guid.Empty)
+        {
+            throw new ArgumentException("O usuário do contexto não pode ser vazio.", nameof(usuarioId));
+        }
+
+        Autenticado = true;
+        EscopoValido = true;
+        EhCidadao = false;
+        EhAdministradorDaPlataforma = true;
+        UsuarioId = usuarioId;
+        OrganizacaoId = null;
     }
 
     public void DefinirAutenticacaoInvalida(Guid? usuarioId = null)
@@ -56,6 +75,7 @@ public sealed class TenantContext : ITenantContext
         Autenticado = true;
         EscopoValido = false;
         EhCidadao = false;
+        EhAdministradorDaPlataforma = false;
         UsuarioId = usuarioId;
         OrganizacaoId = null;
     }

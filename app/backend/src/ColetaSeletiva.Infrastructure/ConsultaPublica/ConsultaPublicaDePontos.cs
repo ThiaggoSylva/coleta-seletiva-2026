@@ -70,11 +70,34 @@ internal sealed class ConsultaPublicaDePontos : IConsultaPublicaDePontos
                            on ponto.OrganizacaoId equals organizacao.Id
                        join municipio in _dbContext.Municipios.AsNoTracking()
                            on ponto.MunicipioId equals municipio.Id
-                       select new ItemDaConsulta(ponto, organizacao, municipio);
+                       select new ItemDaConsulta(ponto, organizacao, municipio, false);
 
         var candidatos = await consulta
             .Take(LimiteDeCandidatos)
             .ToListAsync(cancellationToken);
+
+        // O selo acompanha a listagem pública e as organizações verificadas vêm antes
+        // (RF-22; CA-09; DT-32).
+        var verificadas = await _dbContext.VerificacoesDeOrganizacao
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .OrderBy(verificacao => verificacao.OcorridoEmUtc)
+            .ThenBy(verificacao => verificacao.Id)
+            .Select(verificacao => new { verificacao.OrganizacaoId, verificacao.Estado })
+            .ToListAsync(cancellationToken);
+
+        var organizacoesVerificadas = verificadas
+            .GroupBy(item => item.OrganizacaoId)
+            .Where(grupo => grupo.Last().Estado == Domain.Verificacao.EstadoDeVerificacao.Verificada)
+            .Select(grupo => grupo.Key)
+            .ToHashSet();
+
+        candidatos = candidatos
+            .Select(item => item with
+            {
+                Verificada = organizacoesVerificadas.Contains(item.Organizacao.Id),
+            })
+            .ToList();
 
         var pontos = candidatos.Select(item => item.Ponto).ToList();
         var horarios = await ObterHorariosAsync(pontos, cancellationToken);
@@ -93,7 +116,8 @@ internal sealed class ConsultaPublicaDePontos : IConsultaPublicaDePontos
         }
 
         var itensOrdenados = itens
-            .OrderBy(item => item.DistanciaKm ?? double.MaxValue)
+            .OrderByDescending(item => item.OrganizacaoVerificada)
+            .ThenBy(item => item.DistanciaKm ?? double.MaxValue)
             .ThenBy(item => item.OrganizacaoNome, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Nome, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Id, StringComparer.Ordinal)
@@ -389,8 +413,13 @@ internal sealed class ConsultaPublicaDePontos : IConsultaPublicaDePontos
                     horario.HoraInicio.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
                     horario.HoraFim.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)))
                 .ToList(),
-            Tipos: tipos.TryGetValue(ponto.Id, out var tiposDoPonto) ? tiposDoPonto : []);
+            Tipos: tipos.TryGetValue(ponto.Id, out var tiposDoPonto) ? tiposDoPonto : [],
+            OrganizacaoVerificada: item.Verificada);
     }
 
-    private sealed record ItemDaConsulta(PontoDeColeta Ponto, Organizacao Organizacao, Municipio Municipio);
+    private sealed record ItemDaConsulta(
+        PontoDeColeta Ponto,
+        Organizacao Organizacao,
+        Municipio Municipio,
+        bool Verificada);
 }
