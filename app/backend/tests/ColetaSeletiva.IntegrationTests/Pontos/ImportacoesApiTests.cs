@@ -86,7 +86,7 @@ public sealed class ImportacoesApiTests
     {
         using var cliente = _fabrica.CreateClient();
         var token = await EntrarAsync(cliente, _emailAdminA);
-        var csv = PlanilhaValida("Lote Idempotente", 3);
+        var csv = PlanilhaValida("Ponto Idempotente", 3);
 
         var primeiro = await EnviarPlanilhaAsync(cliente, token, csv);
         Assert.AreEqual(HttpStatusCode.Created, primeiro.StatusCode);
@@ -155,8 +155,9 @@ public sealed class ImportacoesApiTests
     {
         using var cliente = _fabrica.CreateClient();
         var token = await EntrarAsync(cliente, _emailAdminA);
+        var nonce = Guid.NewGuid().ToString("N")[..8];
         var csv = "nome,rua,numero,latitude,longitude,tipos\n" +
-            "Ponto Pendente 1,Rua Um,10,-16.6869,-49.2648,vidro-inexistente\n";
+            $"Ponto Pendente {nonce},Rua Pendente {nonce},10,-16.6869,-49.2648,vidro-inexistente\n";
         var upload = await EnviarPlanilhaAsync(cliente, token, csv);
         Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
         using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
@@ -231,9 +232,10 @@ public sealed class ImportacoesApiTests
     {
         using var cliente = _fabrica.CreateClient();
         var token = await EntrarAsync(cliente, _emailAdminA);
+        var nonce = Guid.NewGuid().ToString("N")[..8];
         var csv = "nome,rua,numero,latitude,longitude,tipos\n" +
-            "Ponto Duplicado X,Rua Um,10,-16.6869,-49.2648,metal\n" +
-            "Ponto Duplicado X,Rua Um,10,-16.68691,-49.26481,metal\n";
+            $"Ponto Duplicado {nonce},Rua Duplicada {nonce},10,-16.6869,-49.2648,metal\n" +
+            $"Ponto Duplicado {nonce},Rua Duplicada {nonce},10,-16.68691,-49.26481,metal\n";
         var upload = await EnviarPlanilhaAsync(cliente, token, csv);
         Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
         using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
@@ -342,11 +344,12 @@ public sealed class ImportacoesApiTests
 
     private static string PlanilhaValida(string prefixo, int quantidade)
     {
+        var nonce = Guid.NewGuid().ToString("N")[..8];
         var texto = new StringBuilder("nome,rua,numero,latitude,longitude,tipos\n");
         for (var i = 1; i <= quantidade; i++)
         {
             texto.Append(
-                $"{prefixo} {i},Rua de Teste,{100 + i},-16.68{69 + i},-49.26{48 + i},metal\n");
+                $"{prefixo} {i},Rua {nonce},{100 + i},-16.68{69 + i},-49.26{48 + i},metal\n");
         }
 
         return texto.ToString();
