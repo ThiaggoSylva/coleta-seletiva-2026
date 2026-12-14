@@ -107,7 +107,7 @@ public sealed class ImportacoesApiTests
     {
         using var cliente = _fabrica.CreateClient();
         var token = await EntrarAsync(cliente, _emailAdminA);
-        var upload = await EnviarPlanilhaAsync(cliente, token, PlanilhaValida("Lote Aprovacao", 1));
+        var upload = await EnviarPlanilhaAsync(cliente, token, PlanilhaValida("Ponto Aprovacao", 1));
         Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
         using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
         var loteId = corpoUpload.RootElement.GetProperty("id").GetGuid();
