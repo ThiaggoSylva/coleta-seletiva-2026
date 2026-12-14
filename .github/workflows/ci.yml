@@ -94,7 +94,10 @@ jobs:
           set -o pipefail
           dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
           --no-build --no-restore --configuration Release
-          --filter "FullyQualifiedName~ContaExclusaoETotp|FullyQualifiedName~ImpactoEVerificacao" --logger "console;verbosity=minimal" 2>&1 | tail -60
+          --filter "FullyQualifiedName~ContaExclusaoETotp|FullyQualifiedName~ImpactoEVerificacao" --logger "console;verbosity=minimal" > /tmp/test.log 2>&1
+          exit_code=$?
+          grep -E "Failed|Passed|Error|Exception|Summary" /tmp/test.log | tail -30
+          exit $exit_code
 
   frontend:
     name: Frontend (build, formatação e testes)
