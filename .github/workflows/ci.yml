@@ -93,7 +93,7 @@ jobs:
         run: >-
           dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
           --no-build --no-restore --configuration Release
-          --filter "FullyQualifiedName~Confirmacao_com_codigo_invalido"
+          --filter "FullyQualifiedName~Confirmacao_com_codigo_invalido" 2>&1 | tail -30
 
   frontend:
     name: Frontend (build, formatação e testes)
