@@ -90,10 +90,11 @@ jobs:
         working-directory: app/backend
         env:
           TESTCONTAINERS_RYUK_DISABLED: "false"
-        run: >-
+        run: |
+          set -o pipefail
           dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
           --no-build --no-restore --configuration Release
-          --filter "FullyQualifiedName~ContaExclusaoETotp|FullyQualifiedName~ImpactoEVerificacao"
+          --filter "FullyQualifiedName~ContaExclusaoETotp|FullyQualifiedName~ImpactoEVerificacao" 2>&1 | tail -50
 
   frontend:
     name: Frontend (build, formatação e testes)
