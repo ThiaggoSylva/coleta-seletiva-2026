@@ -98,7 +98,7 @@ jobs:
           set -o pipefail
           dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
           --no-build --no-restore --configuration Release
-          --filter "FullyQualifiedName~ContaExclusaoETotp|FullyQualifiedName~ImpactoEVerificacao" --logger "console;verbosity=minimal" > /tmp/test.log 2>&1
+          --logger "console;verbosity=minimal" > /tmp/test.log 2>&1
           exit_code=$?
           echo "===== FAILED TESTS ====="
           grep -i "Failed!" /tmp/test.log | head -40
