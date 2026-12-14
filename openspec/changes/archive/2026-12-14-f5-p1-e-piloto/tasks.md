@@ -12,7 +12,7 @@
 
 - [ ] 2.1 Exclusão de conta de cidadão com anonimização, bloqueada por solicitação em Solicitada ou Agendada (RF-21; RN-11; CA-11).
 - [ ] 2.2 TOTP para contas de organização: habilitar, confirmar, recuperar e revogar (RNF-01 P1).
-- [ ] 2.3 Spec própria para RF-21 e TOTP, com cenários de isolamento e de auditoria.
+- [x] 2.3 Spec própria para RF-21 e TOTP, com cenários de isolamento e de auditoria (`exclusao-de-conta-e-segundo-fator`).
 
 ## 3. Pendente — piloto e operação
 
