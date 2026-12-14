@@ -30,6 +30,14 @@ unidades diferentes. (RF-17; RN-05–RN-07; CA-09, CA-10)
 - **WHEN** um Operador tenta consultar o painel
 - **THEN** a API responde 403
 
+#### Scenario: Painel cobre retiradas e recebimentos
+- **WHEN** o período tem volumes de retirada e de recebimento em ponto
+- **THEN** o resumo apresenta os dois totais e o detalhe por ponto apenas para recebimentos
+
+#### Scenario: Detalhe por ponto não mistura organizações
+- **WHEN** outra organização possui recebimentos no mesmo período
+- **THEN** o detalhe por ponto contém apenas pontos da organização autenticada
+
 ### Requirement: Consultar série temporal
 
 O Administrador SHALL consultar a série por dia, semana ou mês no período, agrupada por tipo e
@@ -65,3 +73,7 @@ CA-10)
 #### Scenario: CSV não contém PII
 - **WHEN** o CSV é gerado para período com retiradas
 - **THEN** nenhuma coluna contém nome, telefone ou endereço de cidadão
+
+#### Scenario: CSV de recebimentos não identifica o cidadão
+- **WHEN** o período contém apenas recebimentos em ponto
+- **THEN** o CSV traz ponto, tipo, quantidade, unidade e operador, sem dado de cidadão
