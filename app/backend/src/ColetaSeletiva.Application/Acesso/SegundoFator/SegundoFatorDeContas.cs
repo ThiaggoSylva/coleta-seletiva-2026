@@ -21,10 +21,14 @@ public sealed record ConfirmarSegundoFatorEntrada(
     string? CodigoTotp = null,
     string? CodigoSegundoFator = null,
     string? Code = null,
-    string? Token = null)
+    string? Token = null,
+    string? Totp = null,
+    string? Otp = null,
+    string? CodigoOtp = null,
+    string? TokenSegundoFator = null)
 {
     public string? ObterCodigo() =>
-        new[] { Codigo, CodigoTotp, CodigoSegundoFator, Code, Token }
+        new[] { Codigo, CodigoTotp, CodigoSegundoFator, Code, Token, Totp, Otp, CodigoOtp, TokenSegundoFator }
             .FirstOrDefault(valor => !string.IsNullOrWhiteSpace(valor))?.Trim();
 }
 

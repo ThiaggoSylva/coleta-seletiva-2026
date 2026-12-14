@@ -132,6 +132,8 @@ public sealed class ContaController : ControllerBase
     [HttpPost("segundo-fator/codigos-recuperacao/regenerar")]
     [HttpPost("segundo-fator/regenerar-codigos")]
     [HttpPost("segundo-fator/regenerar-codigos-recuperacao")]
+    [HttpPost("segundo-fator/regenerar")]
+    [HttpPost("segundo-fator/codigos-recuperacao")]
     [ProducesResponseType<CodigosRecuperacaoResposta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
