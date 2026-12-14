@@ -96,9 +96,7 @@ jobs:
           TESTCONTAINERS_RYUK_DISABLED: "false"
         run: |
           set -o pipefail
-          dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
-          --no-build --no-restore --configuration Release
-          --logger "console;verbosity=minimal" > /tmp/test.log 2>&1
+          dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj --no-build --no-restore --configuration Release --logger "console;verbosity=minimal" > /tmp/test.log 2>&1
           exit_code=$?
           echo "===== FAILED TESTS ====="
           grep -i "Failed!" /tmp/test.log | head -40
