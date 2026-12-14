@@ -103,14 +103,6 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
                 return null;
             }
         }
-        else if (papel == Papeis.AdministradorDaPlataforma)
-        {
-            // O papel global da plataforma não tem organização (RF-20; DT-31).
-            if (usuario.OrganizacaoId is not null)
-            {
-                return null;
-            }
-        }
         else if (usuario.OrganizacaoId is null)
         {
             return null;
@@ -123,7 +115,51 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
             Papel: papel,
             OrganizacaoId: usuario.OrganizacaoId,
             TrocaSenhaPendente: usuario.TrocaSenhaPendente,
-            Ativa: usuario.Ativo);
+            Ativa: usuario.Ativo,
+            TwoFactorEnabled: usuario.TwoFactorEnabled);
+    }
+
+    public async Task<Result<bool>> VerificarSegundoFatorAsync(
+        Guid usuarioId,
+        string? codigoTotp,
+        string? codigoRecuperacao,
+        CancellationToken cancellationToken = default)
+    {
+        var usuario = await _usuarios.FindByIdAsync(usuarioId.ToString());
+        if (usuario is null || !usuario.Ativo)
+        {
+            return Result.Fail<bool>(new ErroNaoAutenticado(MensagensDeSessao.CredenciaisInvalidas));
+        }
+
+        if (!usuario.TwoFactorEnabled)
+        {
+            return Result.Ok(true);
+        }
+
+        var valido = false;
+        if (!string.IsNullOrWhiteSpace(codigoTotp))
+        {
+            valido = await _usuarios.VerifyTwoFactorTokenAsync(
+                usuario,
+                "Authenticator",
+                codigoTotp.Trim());
+        }
+
+        if (!valido && !string.IsNullOrWhiteSpace(codigoRecuperacao))
+        {
+            var resgate = await _usuarios.RedeemTwoFactorRecoveryCodeAsync(
+                usuario,
+                codigoRecuperacao.Trim());
+            valido = resgate.Succeeded;
+        }
+
+        if (!valido)
+        {
+            return Result.Fail<bool>(
+                new ErroNaoAutenticado(MensagensDeSessao.CredenciaisInvalidas));
+        }
+
+        return Result.Ok(true);
     }
 
     private static Result<ContaAutenticada> FalhaComCredenciais()

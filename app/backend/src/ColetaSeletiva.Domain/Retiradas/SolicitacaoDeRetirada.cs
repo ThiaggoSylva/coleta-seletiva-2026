@@ -247,6 +247,21 @@ public sealed class SolicitacaoDeRetirada
 
     public bool PodeExibirDadosPessoais => EstaAberta;
 
+    public void AnonimizarDadosPessoais()
+    {
+        NomeCidadao = "Anonimizado";
+        TelefoneCidadao = null;
+        Bairro = "Anonimizado";
+        Rua = "Anonimizado";
+        Numero = "0";
+        Complemento = null;
+        Cep = "00000000";
+        PontoReferencia = null;
+        Observacoes = null;
+        MunicipioNome = "Anonimizado";
+        AtualizadoEmUtc = DateTimeOffset.UtcNow;
+    }
+
     public static SolicitacaoDeRetirada Criar(
         Guid organizacaoId,
         Guid cidadaoId,

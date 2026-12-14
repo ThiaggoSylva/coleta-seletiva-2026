@@ -10,7 +10,8 @@ public sealed record ContaAutenticada(
     string Papel,
     Guid? OrganizacaoId,
     bool TrocaSenhaPendente,
-    bool Ativa);
+    bool Ativa,
+    bool TwoFactorEnabled = false);
 
 public sealed record TokenDeAcesso(string Valor, DateTimeOffset ExpiraEmUtc);
 
@@ -30,6 +31,12 @@ public interface IAutenticacaoDeContas
 
     Task<Result<ContaAutenticada>> ObterPorUsuarioIdAsync(
         Guid usuarioId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> VerificarSegundoFatorAsync(
+        Guid usuarioId,
+        string? codigoTotp,
+        string? codigoRecuperacao,
         CancellationToken cancellationToken = default);
 }
 
