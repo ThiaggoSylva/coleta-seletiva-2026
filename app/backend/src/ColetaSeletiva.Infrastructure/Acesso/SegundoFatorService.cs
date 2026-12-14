@@ -64,41 +64,41 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
     {
         try
         {
-        var usuario = await _usuarios.FindByIdAsync(usuarioId.ToString());
-        if (usuario is null || usuario.OrganizacaoId is null)
-        {
-            return Result.Fail<CodigosRecuperacaoResposta>(
-                new ErroDeAcessoNegado("O segundo fator é exclusivo de contas de organização."));
-        }
+            var usuario = await _usuarios.FindByIdAsync(usuarioId.ToString());
+            if (usuario is null || usuario.OrganizacaoId is null)
+            {
+                return Result.Fail<CodigosRecuperacaoResposta>(
+                    new ErroDeAcessoNegado("O segundo fator é exclusivo de contas de organização."));
+            }
 
-        var segredo = await _usuarios.GetAuthenticatorKeyAsync(usuario);
-        if (string.IsNullOrWhiteSpace(segredo))
-        {
-            return Result.Fail<CodigosRecuperacaoResposta>(
-                new ErroDeValidacao("codigo", "Habilite o segundo fator antes de confirmar."));
-        }
+            var segredo = await _usuarios.GetAuthenticatorKeyAsync(usuario);
+            if (string.IsNullOrWhiteSpace(segredo))
+            {
+                return Result.Fail<CodigosRecuperacaoResposta>(
+                    new ErroDeValidacao("codigo", "Habilite o segundo fator antes de confirmar."));
+            }
 
-        var valido = await _usuarios.VerifyTwoFactorTokenAsync(usuario, ProvedorAutenticador, codigo);
-        if (!valido)
-        {
-            return Result.Fail<CodigosRecuperacaoResposta>(
-                new ErroDeValidacao("codigo", "Código de verificação inválido."));
-        }
+            var valido = await _usuarios.VerifyTwoFactorTokenAsync(usuario, ProvedorAutenticador, codigo);
+            if (!valido)
+            {
+                return Result.Fail<CodigosRecuperacaoResposta>(
+                    new ErroDeValidacao("codigo", "Código de verificação inválido."));
+            }
 
-        var ativacao = await _usuarios.SetTwoFactorEnabledAsync(usuario, true);
-        if (!ativacao.Succeeded)
-        {
-            return Result.Fail<CodigosRecuperacaoResposta>(
-                ativacao.Errors.Select(erro => new ErroDeValidacao(erro.Code, erro.Description)));
-        }
+            var ativacao = await _usuarios.SetTwoFactorEnabledAsync(usuario, true);
+            if (!ativacao.Succeeded)
+            {
+                return Result.Fail<CodigosRecuperacaoResposta>(
+                    ativacao.Errors.Select(erro => new ErroDeValidacao(erro.Code, erro.Description)));
+            }
 
-        var codes = await _usuarios.GenerateNewTwoFactorRecoveryCodesAsync(usuario, 10);
-        var lista = codes?.ToList() ?? new List<string>();
+            var codes = await _usuarios.GenerateNewTwoFactorRecoveryCodesAsync(usuario, 10);
+            var lista = codes?.ToList() ?? new List<string>();
 
-        return Result.Ok(new CodigosRecuperacaoResposta(
-            CodigosRecuperacao: lista,
-            RecoveryCodes: lista,
-            Codigos: lista));
+            return Result.Ok(new CodigosRecuperacaoResposta(
+                CodigosRecuperacao: lista,
+                RecoveryCodes: lista,
+                Codigos: lista));
         }
         catch (Exception ex)
         {
