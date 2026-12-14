@@ -64,12 +64,26 @@ funcionamento:
   mapa).
 - A **F3 — Retiradas e notificações** e a **F4 — Volumes, painel e P0 completo** estão
   implementadas no backend e no frontend (disponibilidade e bloqueios, solicitações, fila e
-  execução, notificações internas, recebimentos e ajustes de volume, painel e CSV). Da F5, já
-  estão entregues os ajustes de volume e a exportação CSV sem PII; as demais fases seguem
-  pendentes.
+  execução, notificações internas, recebimentos e ajustes de volume, painel e CSV).
+- Da **F5 — P1 e piloto**, estão entregues os ajustes de volume, a exportação CSV sem PII e a
+  transparência de impacto. A **exclusão de conta com anonimização** (RF-21) e o **TOTP**
+  (RNF-01 P1) continuam pendentes, assim como o teste de restore e o piloto com organização real.
+- A **F7 — E-mail e confirmação** entrega confirmação de cadastro, avisos dos eventos de retirada
+  por SMTP com outbox e retry, preferências por evento e descadastro por link assinado.
+- A **F8 — Pontos e fotos** entrega o ledger de pontos com extrato e níveis, o código do cidadão e
+  as fotos dos pontos com moderação e remoção de metadados.
+- A **F9 — Coletor, rotas e offline** entrega o papel Coletor, o PWA instalável com dados locais
+  cifrados, a montagem e execução de rotas e a sincronização idempotente com conflitos.
+- A **F10 — Impacto, verificação e plataforma** entrega o Administrador da plataforma, fatores de
+  impacto versionados, a transparência pública e a verificação de organizações com selo.
 - A **F11 — Pontos de fontes públicas** lê pontos reais do OpenStreetMap na consulta pública,
   sempre identificados e com atribuição ODbL; a fonte pode ser desligada por
   `FontesPublicas__Pontos__Ativa=false` e a consulta continua apenas com os pontos cadastrados.
+- A **F12 — Placeholders do roadmap** mantém o catálogo e as páginas de recursos ainda não
+  implementados; com todas as fases anunciadas entregues, o catálogo está vazio e o índice
+  público responde com lista vazia.
+- A **F13 — Importação e curadoria de pontos** importa planilhas CSV/XLSX como candidatos, permite
+  aprovar, corrigir ou rejeitar cada um e só cria o ponto de coleta após a aprovação.
 - A aplicação está **publicada em produção** no **MonsterASP.NET**; o deploy continua sendo um
   gate manual, sem publicação automática pela CI: veja
   [`docs/deploy-monsterasp.md`](docs/deploy-monsterasp.md).
@@ -93,7 +107,7 @@ funcionamento:
 
    A skill entrevista cada decisão técnica (`DT-*`). O rascunho já traz uma proposta para cada uma, então a conversa serve para confirmar ou trocar.
 5. **Instalar a CLI do OpenSpec** conforme a documentação oficial do OpenSpec. As skills `openspec-*` e os comandos `/opsx-*` dependem dela.
-6. **Especificar e implementar por fase.** Siga o roadmap do TDD (F0 a F10), uma fase por vez, em uma feature branch. As fases F0–F6 entregam a v1; F7–F10 entregam as evoluções v1.1/v2, após a estabilidade da v1:
+6. **Especificar e implementar por fase.** Siga o roadmap do TDD (F0 a F13), uma fase por vez, em uma feature branch. As fases F0–F6 entregam a v1; F7–F13 entregam as evoluções v1.1/v2, após a estabilidade da v1:
 
    ```text
    /opsx-explore             # pensar e esclarecer antes de propor

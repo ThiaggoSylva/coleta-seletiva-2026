@@ -72,7 +72,7 @@ MUST responder `403`. Mensagens de erro MUST NOT conter dados pessoais. (RF-27; 
 - **THEN** a API responde `501` com os metadados do módulo
 
 #### Scenario: Detalhe protegido exige sessão
-- **WHEN** um visitante chama a operação de `preferencias-email`, `extrato-pontos` ou `rotas-coletor`
+- **WHEN** um visitante chama `preferencias-email`, `extrato-pontos` ou `rotas-coletor`
 - **THEN** a API responde `401` sem revelar metadados do módulo
 
 #### Scenario: Cidadão acessa apenas os próprios módulos
