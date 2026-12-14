@@ -38,7 +38,7 @@ jobs:
 
       - name: Restaurar com lockfiles
         working-directory: app/backend
-        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode --verbosity quiet
 
       - name: Verificar formatação
         working-directory: app/backend
@@ -46,7 +46,7 @@ jobs:
 
       - name: Compilar
         working-directory: app/backend
-        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release
+        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release --verbosity quiet
 
       - name: Testes unitários do domínio
         working-directory: app/backend
@@ -80,11 +80,11 @@ jobs:
 
       - name: Restaurar com lockfiles
         working-directory: app/backend
-        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode --verbosity quiet
 
       - name: Compilar
         working-directory: app/backend
-        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release
+        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release --verbosity quiet
 
       - name: Testes de integração
         working-directory: app/backend
@@ -252,7 +252,7 @@ jobs:
 
       - name: Restaurar backend
         working-directory: app/backend
-        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode --verbosity quiet
 
       - name: Instalar dependências do frontend
         working-directory: app/frontend

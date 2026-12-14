@@ -102,7 +102,7 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"CONFIRM EXCEPTION: {ex}");
+            Console.WriteLine($"CONFIRM EXCEPTION: {ex.GetType().FullName}: {ex.Message}");
             throw;
         }
     }

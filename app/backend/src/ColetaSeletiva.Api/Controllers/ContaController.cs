@@ -128,7 +128,7 @@ public sealed class ContaController : ControllerBase
         }
         catch (Exception ex)
         {
-            return Problem(title: ex.ToString(), statusCode: 500);
+            return Problem(title: $"{ex.GetType().FullName}: {ex.Message}", statusCode: 500);
         }
     }
 
