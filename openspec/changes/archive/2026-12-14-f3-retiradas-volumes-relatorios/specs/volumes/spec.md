@@ -1,11 +1,11 @@
-# volumes Specification
+# Spec Delta
 
 ## Purpose
 
 Define o registro imutável de volume coletado, em retiradas e recebimentos em ponto, e a correção
 por ajuste rastreável.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Registrar volume de retirada
 

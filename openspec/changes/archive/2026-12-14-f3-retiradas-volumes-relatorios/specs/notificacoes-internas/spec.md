@@ -1,11 +1,11 @@
-# notificacoes-internas Specification
+# Spec Delta
 
 ## Purpose
 
 Define as notificações internas geradas pelos eventos de retirada, restritas ao próprio
 destinatário, com leitura e contagem de não lidas.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Gerar notificações na transação do evento
 

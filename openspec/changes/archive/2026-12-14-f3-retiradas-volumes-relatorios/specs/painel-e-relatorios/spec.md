@@ -1,11 +1,11 @@
-# painel-e-relatorios Specification
+# Spec Delta
 
 ## Purpose
 
 Define as agregações do painel da organização e a exportação CSV, sempre sem dados pessoais e sem
 somar unidades diferentes.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Consultar resumo do painel
 

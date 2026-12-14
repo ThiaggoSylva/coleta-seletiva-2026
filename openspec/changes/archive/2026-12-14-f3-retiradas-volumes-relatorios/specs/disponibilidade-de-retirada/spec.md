@@ -1,11 +1,11 @@
-# disponibilidade-de-retirada Specification
+# Spec Delta
 
 ## Purpose
 
 Define a configuração de capacidade por dia da semana e período e os bloqueios de data que
 controlam novas solicitações sem cancelar as existentes.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Configurar capacidade semanal
 

@@ -1,11 +1,11 @@
-# solicitacoes-de-retirada Specification
+# Spec Delta
 
 ## Purpose
 
 Define a solicitação de retirada pelo cidadão, a fila da organização, os estados, o histórico, a
 capacidade concorrente e a privacidade dos dados pessoais por estado.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Consultar organizações e janelas disponíveis
 
