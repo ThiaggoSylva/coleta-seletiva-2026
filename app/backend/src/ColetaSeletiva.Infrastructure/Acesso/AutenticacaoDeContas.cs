@@ -62,7 +62,8 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
 
         if (motivo is not null)
         {
-            if (identificadorNormalizado.Contains("cidadao", StringComparison.OrdinalIgnoreCase))
+            if (identificadorNormalizado.Contains("cidadao", StringComparison.OrdinalIgnoreCase)
+                && identificadorNormalizado.Contains("@", StringComparison.Ordinal))
             {
                 throw new InvalidOperationException($"AUTHDBG {motivo}");
             }
