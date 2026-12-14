@@ -26,37 +26,57 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
 
         var identificadorNormalizado = identificador.Trim();
         var usuario = await LocalizarAsync(identificadorNormalizado);
+        string? motivo = null;
         if (usuario is null)
         {
-            Console.WriteLine($"AUTHDBG null ident={identificadorNormalizado}");
-            return FalhaComCredenciais();
+            motivo = $"null ident={identificadorNormalizado}";
         }
-        if (!usuario.Ativo)
+        else if (!usuario.Ativo)
         {
-            Console.WriteLine($"AUTHDBG inativo id={usuario.Id}");
+            motivo = $"inativo id={usuario.Id}";
+        }
+        else if (!await _usuarios.CheckPasswordAsync(usuario, senha))
+        {
+            motivo = $"senha id={usuario.Id}";
+        }
+        else
+        {
+            var contaTmp = await MontarContaAsync(usuario);
+            if (contaTmp is null)
+            {
+                var roles = await _usuarios.GetRolesAsync(usuario);
+                motivo = $"montar-null id={usuario.Id} roles={string.Join(',', roles)} org={usuario.OrganizacaoId}";
+            }
+            else
+            {
+                var entrouPorEmail = string.Equals(
+                    usuario.Email,
+                    identificadorNormalizado,
+                    StringComparison.OrdinalIgnoreCase);
+                if (contaTmp.Papel == Papeis.Cidadao && !entrouPorEmail)
+                {
+                    motivo = $"cidadao-nao-email id={usuario.Id} email={usuario.Email} ident={identificadorNormalizado}";
+                }
+            }
+        }
+
+        if (motivo is not null)
+        {
+            if (identificadorNormalizado.Contains("cidadao", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"AUTHDBG {motivo}");
+            }
             return FalhaComCredenciais();
         }
 
-        if (!await _usuarios.CheckPasswordAsync(usuario, senha))
-        {
-            Console.WriteLine($"AUTHDBG senha id={usuario.Id}");
-            return FalhaComCredenciais();
-        }
+        var conta = await MontarContaAsync(usuario!);
 
-        var conta = await MontarContaAsync(usuario);
-        if (conta is null)
-        {
-            var roles = await _usuarios.GetRolesAsync(usuario);
-            Console.WriteLine($"AUTHDBG montar-null id={usuario.Id} roles={string.Join(',', roles)} org={usuario.OrganizacaoId}");
-            return FalhaComCredenciais();
-        }
-
-        var entrouPorEmail = string.Equals(
-            usuario.Email,
+        var entrouPorEmail2 = string.Equals(
+            usuario!.Email,
             identificadorNormalizado,
             StringComparison.OrdinalIgnoreCase);
 
-        if (conta.Papel == Papeis.Cidadao && !entrouPorEmail)
+        if (conta!.Papel == Papeis.Cidadao && !entrouPorEmail2)
         {
             return FalhaComCredenciais();
         }
