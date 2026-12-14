@@ -11,7 +11,7 @@ altere o estado das solicitações (`docs/prd-desafios.md:RF-01–RF-03`; RNF-01
 ### Requirement: Confirmação no cadastro
 
 O sistema SHALL enviar um link de confirmação ao cadastrar um cidadão. O token SHALL ser
-alcatório, de uso único, armazenado apenas como hash e com expiração configurável (padrão 24 h).
+aleatório, de uso único, armazenado apenas como hash e com expiração configurável (padrão 24 h).
 Um pedido de reenvio SHALL invalidar links pendentes anteriores. O cadastro SHALL concluir mesmo
 quando o envio falhar, e a mensagem SHALL permanecer na outbox. (RF-01; RNF-01; DT-24)
 
