@@ -27,6 +27,7 @@ public sealed class ContaExclusaoETotpApiTests
     private static ApiDeTeste _fabrica = null!;
     private static string _adminEmail = null!;
     private static string _cidadaoEmail = null!;
+    private static string? _adminTotpSegredo;
 
     [ClassInitialize]
     public static void Inicializar(TestContext _)
@@ -38,31 +39,6 @@ public sealed class ContaExclusaoETotpApiTests
     public static void Limpar()
     {
         LimparAsync().GetAwaiter().GetResult();
-    }
-
-    [TestMethod]
-    public async Task Exclusao_de_conta_de_cidadao_retorna_no_content()
-    {
-        using var cliente = _fabrica.CreateClient();
-        var token = await EntrarAsync(cliente, _cidadaoEmail);
-
-        var exclusao = await EnviarAsync(cliente, HttpMethod.Delete, "/api/v1/conta", token);
-        Assert.AreEqual(HttpStatusCode.NoContent, exclusao.StatusCode);
-
-        var novoLogin = await cliente.PostAsJsonAsync(
-            "/api/v1/auth/login",
-            new { identificador = _cidadaoEmail, senha = Senha });
-        Assert.AreEqual(HttpStatusCode.Unauthorized, novoLogin.StatusCode);
-    }
-
-    [TestMethod]
-    public async Task Exclusao_de_conta_por_organizacao_retorna_forbidden()
-    {
-        using var cliente = _fabrica.CreateClient();
-        var token = await EntrarAsync(cliente, _adminEmail);
-
-        var exclusao = await EnviarAsync(cliente, HttpMethod.Delete, "/api/v1/conta", token);
-        Assert.AreEqual(HttpStatusCode.Forbidden, exclusao.StatusCode);
     }
 
     [TestMethod]
@@ -134,6 +110,7 @@ public sealed class ContaExclusaoETotpApiTests
 
         using var corpoHabilitar = JsonDocument.Parse(await habilitar.Content.ReadAsStringAsync());
         var segredo = corpoHabilitar.RootElement.GetProperty("segredo").GetString()!;
+        _adminTotpSegredo = segredo;
 
         var codigo = GerarCodigoTotp(segredo);
 
@@ -163,6 +140,45 @@ public sealed class ContaExclusaoETotpApiTests
             "/api/v1/auth/login",
             new { identificador = _adminEmail, senha = Senha, codigo = codigoLogin });
         Assert.AreEqual(HttpStatusCode.OK, comSegundoFator.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Exclusao_de_conta_por_organizacao_retorna_forbidden()
+    {
+        using var cliente = _fabrica.CreateClient();
+        string token;
+        if (_adminTotpSegredo is not null)
+        {
+            var codigo = GerarCodigoTotp(_adminTotpSegredo);
+            var login = await cliente.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new { identificador = _adminEmail, senha = Senha, codigo });
+            Assert.AreEqual(HttpStatusCode.OK, login.StatusCode);
+            using var corpo = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
+            token = corpo.RootElement.GetProperty("tokenDeAcesso").GetString()!;
+        }
+        else
+        {
+            token = await EntrarAsync(cliente, _adminEmail);
+        }
+
+        var exclusao = await EnviarAsync(cliente, HttpMethod.Delete, "/api/v1/conta", token);
+        Assert.AreEqual(HttpStatusCode.Forbidden, exclusao.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Exclusao_de_conta_de_cidadao_retorna_no_content()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _cidadaoEmail);
+
+        var exclusao = await EnviarAsync(cliente, HttpMethod.Delete, "/api/v1/conta", token);
+        Assert.AreEqual(HttpStatusCode.NoContent, exclusao.StatusCode);
+
+        var novoLogin = await cliente.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { identificador = _cidadaoEmail, senha = Senha });
+        Assert.AreEqual(HttpStatusCode.Unauthorized, novoLogin.StatusCode);
     }
 
     private static async Task<string> EntrarAsync(HttpClient cliente, string identificador)
