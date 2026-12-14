@@ -760,6 +760,10 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Atribuicao")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTimeOffset>("AtualizadoEmUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -802,6 +806,9 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.Property<string>("Motivo")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("MunicipioId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -848,7 +855,13 @@ namespace ColetaSeletiva.Infrastructure.Migrations
                     b.HasIndex("OrganizacaoId", "LoteImportacaoId")
                         .HasDatabaseName("IX_PontoImportado_OrganizacaoId_LoteImportacaoId");
 
-                    b.HasIndex("OrganizacaoId", "PontoDeColetaId");
+                    b.HasIndex("OrganizacaoId", "MunicipioId")
+                        .HasDatabaseName("IX_PontoImportado_OrganizacaoId_MunicipioId");
+
+                    b.HasIndex("OrganizacaoId", "PontoDeColetaId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PontoImportado_OrganizacaoId_PontoDeColetaId")
+                        .HasFilter("[PontoDeColetaId] IS NOT NULL");
 
                     b.ToTable("PontoImportado", (string)null);
                 });

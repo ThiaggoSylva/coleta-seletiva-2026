@@ -13,6 +13,7 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
     public const int IdentificadorNaFonteMaxLength = 200;
     public const int TiposLidosMaxLength = 500;
     public const int HorariosLidosMaxLength = 500;
+    public const int AtribuicaoMaxLength = 200;
     public const int MotivoMaxLength = 500;
 
     private PontoImportado()
@@ -44,6 +45,12 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
     public string? TiposLidos { get; private set; }
 
     public string? HorariosLidos { get; private set; }
+
+    /// <summary>Município resolvido na importação, usado no filtro da fila (RF-28; RN-14).</summary>
+    public int? MunicipioId { get; private set; }
+
+    /// <summary>Atribuição da fonte pública (ODbL) preservada por candidato (DT-35; DT-43).</summary>
+    public string? Atribuicao { get; private set; }
 
     public SituacaoCandidato Situacao { get; private set; }
 
@@ -78,6 +85,8 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
         double longitude,
         string? tiposLidos,
         string? horariosLidos,
+        int? municipioId,
+        string? atribuicao,
         bool pendenciaDeTipo,
         string? nomeNormalizado,
         string? enderecoNormalizado,
@@ -162,6 +171,26 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
             }
         }
 
+        if (municipioId is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(municipioId),
+                municipioId,
+                "O município do candidato deve ser válido.");
+        }
+
+        string? atribuicaoNormalizada = null;
+        if (!string.IsNullOrWhiteSpace(atribuicao))
+        {
+            atribuicaoNormalizada = atribuicao.Trim();
+            if (atribuicaoNormalizada.Length > AtribuicaoMaxLength)
+            {
+                throw new ArgumentException(
+                    $"A atribuição deve ter no máximo {AtribuicaoMaxLength} caracteres.",
+                    nameof(atribuicao));
+            }
+        }
+
         string? enderecoNormalizadoValor = null;
         if (!string.IsNullOrWhiteSpace(endereco))
         {
@@ -194,6 +223,8 @@ public sealed class PontoImportado : IEntidadeDaOrganizacao
             Longitude = longitude,
             TiposLidos = tiposNormalizados,
             HorariosLidos = horariosNormalizados,
+            MunicipioId = municipioId,
+            Atribuicao = atribuicaoNormalizada,
             Situacao = SituacaoCandidato.Pendente,
             PendenciaDeTipo = pendenciaDeTipo,
             DuplicadoDeId = duplicadoDeId,

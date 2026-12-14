@@ -27,6 +27,7 @@ public interface ILotesImportacao
         Guid organizacaoId,
         Guid loteId,
         SituacaoCandidato? situacao,
+        int? municipioId,
         int pagina,
         int tamanho,
         CancellationToken cancellationToken = default);

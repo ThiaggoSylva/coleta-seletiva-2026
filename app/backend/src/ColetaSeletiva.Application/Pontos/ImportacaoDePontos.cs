@@ -27,6 +27,8 @@ public sealed record LinhaDeImportacao(
     string? Observacoes,
     IReadOnlyList<string> Tipos,
     string? IdentificadorNaOrigem,
+    string? HorariosLidos,
+    string? Atribuicao,
     IReadOnlyList<string> Erros);
 
 /// <summary>Resultado da leitura de uma planilha.</summary>

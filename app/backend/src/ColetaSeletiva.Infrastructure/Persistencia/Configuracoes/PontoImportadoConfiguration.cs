@@ -43,6 +43,10 @@ internal sealed class PontoImportadoConfiguration : IEntityTypeConfiguration<Pon
         builder
             .Property(candidato => candidato.HorariosLidos)
             .HasMaxLength(PontoImportado.HorariosLidosMaxLength);
+        builder.Property(candidato => candidato.MunicipioId);
+        builder
+            .Property(candidato => candidato.Atribuicao)
+            .HasMaxLength(PontoImportado.AtribuicaoMaxLength);
         builder
             .Property(candidato => candidato.Situacao)
             .HasConversion<string>()
@@ -61,6 +65,17 @@ internal sealed class PontoImportadoConfiguration : IEntityTypeConfiguration<Pon
         builder
             .HasIndex(candidato => new { candidato.OrganizacaoId, candidato.LoteImportacaoId })
             .HasDatabaseName("IX_PontoImportado_OrganizacaoId_LoteImportacaoId");
+
+        builder
+            .HasIndex(candidato => new { candidato.OrganizacaoId, candidato.MunicipioId })
+            .HasDatabaseName("IX_PontoImportado_OrganizacaoId_MunicipioId");
+
+        // Um ponto aprovado pertence a um único candidato (RN-14; DT-43).
+        builder
+            .HasIndex(candidato => new { candidato.OrganizacaoId, candidato.PontoDeColetaId })
+            .IsUnique()
+            .HasFilter("[PontoDeColetaId] IS NOT NULL")
+            .HasDatabaseName("UX_PontoImportado_OrganizacaoId_PontoDeColetaId");
 
         builder
             .HasIndex(candidato => candidato.Id)

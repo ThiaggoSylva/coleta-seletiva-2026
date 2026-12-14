@@ -246,7 +246,20 @@ internal sealed class CuradoriaDeCandidatosService : ICuradoriaDeCandidatos
             }
 
             candidato.MarcarAprovado(ponto.Id, _relogio.GetUtcNow());
-            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Outra aprovação concorrente já marcou o candidato (RN-14; DT-43).
+                await transacao.RollbackAsync(cancellationToken);
+                return Result.Fail<PontoDetalhe>(
+                    new ErroDeConflito(
+                        CodigosDeErro.EstadoInvalido,
+                        "O candidato foi aprovado por outra requisição. Atualize a fila."));
+            }
 
             await _auditoria.RegistrarAsync(
                 new EventoDeAuditoria(

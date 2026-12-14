@@ -114,9 +114,9 @@ public sealed class SemeaduraDePontosPublicosService : ISemeaduraDePontosPublico
                     Observacoes: observacoes,
                     Tipos: tipos,
                     IdentificadorNaOrigem: ponto.Identificador,
+                    HorariosLidos: ponto.HorarioLivre,
+                    Atribuicao: ponto.Atribuicao,
                     Erros: []));
-
-                avisos = ponto.Atribuicao;
             }
 
             if (linhas.Count == 0)

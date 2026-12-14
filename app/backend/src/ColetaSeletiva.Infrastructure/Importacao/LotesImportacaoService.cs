@@ -68,6 +68,13 @@ public sealed class LotesImportacaoService : ILotesImportacao
             .Select(p => new { p.Id, p.Nome, p.Rua, p.Localizacao })
             .ToListAsync(cancellationToken);
 
+        var municipios = (await _dbContext.Municipios
+                .AsNoTracking()
+                .Select(m => new { m.Id, m.Nome, m.Uf })
+                .ToListAsync(cancellationToken))
+            .Select(m => (m.Id, m.Nome, m.Uf))
+            .ToList();
+
         // Primeira passagem: classifica cada linha e monta a lista de candidatos a criar.
         var aCriar = new List<(LinhaDeImportacao Linha, bool PendenciaDeTipo, Guid? DuplicadoDeId, int? IndiceDuplicadoNovo)>();
         var duplicados = 0;
@@ -252,6 +259,8 @@ public sealed class LotesImportacaoService : ILotesImportacao
             var endereco = MontarEndereco(linha);
             var enderecoNormalizado = NormalizacaoDeCandidato.Normalizar(endereco ?? string.Empty);
 
+            var municipioId = ResolverMunicipio(municipios, linha);
+
             var candidato = PontoImportado.Criar(
                 loteImportacaoId: lote.Id,
                 fonte: fonte,
@@ -261,7 +270,9 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 latitude: linha.Latitude ?? 0,
                 longitude: linha.Longitude ?? 0,
                 tiposLidos: linha.Tipos.Count > 0 ? string.Join(";", linha.Tipos) : null,
-                horariosLidos: null,
+                horariosLidos: linha.HorariosLidos,
+                municipioId: municipioId,
+                atribuicao: linha.Atribuicao,
                 pendenciaDeTipo: pendenciaDeTipo,
                 nomeNormalizado: nomeNormalizado,
                 enderecoNormalizado: string.IsNullOrWhiteSpace(enderecoNormalizado) ? null : enderecoNormalizado,
@@ -320,6 +331,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
         Guid organizacaoId,
         Guid loteId,
         SituacaoCandidato? situacao,
+        int? municipioId,
         int pagina,
         int tamanho,
         CancellationToken cancellationToken = default)
@@ -346,6 +358,11 @@ public sealed class LotesImportacaoService : ILotesImportacao
             consulta = consulta.Where(candidato => candidato.Situacao == situacao);
         }
 
+        if (municipioId is int municipioFiltro)
+        {
+            consulta = consulta.Where(candidato => candidato.MunicipioId == municipioFiltro);
+        }
+
         var total = await consulta.CountAsync(cancellationToken);
         var itens = await consulta
             .OrderBy(candidato => candidato.CriadoEmUtc)
@@ -360,6 +377,8 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 candidato.Latitude,
                 candidato.Longitude,
                 candidato.TiposLidos,
+                candidato.HorariosLidos,
+                candidato.MunicipioId,
                 candidato.PendenciaDeTipo,
                 candidato.Situacao.ToString(),
                 candidato.DuplicadoDeId,
@@ -367,6 +386,26 @@ public sealed class LotesImportacaoService : ILotesImportacao
             .ToListAsync(cancellationToken);
 
         return new PaginaDeCandidatos(itens, total, pagina, tamanho);
+    }
+
+    private static int? ResolverMunicipio(
+        IReadOnlyList<(int Id, string Nome, string Uf)> municipios,
+        LinhaDeImportacao linha)
+    {
+        if (string.IsNullOrWhiteSpace(linha.Municipio))
+        {
+            return null;
+        }
+
+        var nome = NormalizacaoDeCandidato.Normalizar(linha.Municipio);
+        var uf = linha.Uf?.Trim();
+
+        var correspondencia = municipios.FirstOrDefault(municipio =>
+            NormalizacaoDeCandidato.Normalizar(municipio.Nome) == nome
+            && (string.IsNullOrWhiteSpace(uf)
+                || string.Equals(municipio.Uf, uf, StringComparison.OrdinalIgnoreCase)));
+
+        return correspondencia.Id == 0 ? null : correspondencia.Id;
     }
 
     private static TipoResiduo? ResolverTipo(IReadOnlyList<TipoResiduo> habilitados, string texto)

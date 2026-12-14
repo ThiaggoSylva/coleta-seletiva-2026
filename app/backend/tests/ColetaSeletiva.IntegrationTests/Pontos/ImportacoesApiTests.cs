@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using ColetaSeletiva.Application.Acesso.RegistroDeOrganizacao;
+using ColetaSeletiva.Application.ConsultaPublica;
 using ColetaSeletiva.Domain.Entidades;
 using ColetaSeletiva.Infrastructure;
 using ColetaSeletiva.Infrastructure.Persistencia;
@@ -11,6 +12,8 @@ using ColetaSeletiva.Infrastructure.Tenancy;
 using ColetaSeletiva.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace ColetaSeletiva.IntegrationTests.Pontos;
 
@@ -29,8 +32,12 @@ public sealed class ImportacoesApiTests
 
     private static readonly DateTimeOffset Agora = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
 
+    private static readonly ColetorDeLogs Logs = new();
+    private static readonly FontePublicaFalsa Fonte = new();
+
     private static string _conexao = null!;
     private static ApiDeTeste _fabrica = null!;
+    private static ApiDeTeste _fabricaComSemeadura = null!;
     private static ServiceProvider _provedor = null!;
     private static Guid _organizacaoAId;
     private static Guid _organizacaoBId;
@@ -330,6 +337,340 @@ public sealed class ImportacoesApiTests
         Assert.AreEqual(HttpStatusCode.Unauthorized, anonimo.StatusCode);
     }
 
+    [TestMethod]
+    public async Task Semeadura_desligada_responde_404_e_nao_cria_candidato()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+
+        int lotesAntes;
+        await using (var contexto = CriarContexto())
+        {
+            lotesAntes = await contexto.LotesImportacao
+                .CountAsync(lote => lote.Fonte == FonteImportacao.FontePublica);
+        }
+
+        var resposta = await EnviarJsonAsync(
+            cliente,
+            HttpMethod.Post,
+            "/api/v1/pontos/importacoes/fonte-publica",
+            token,
+            new { municipioId = MunicipioGoiania, maximoDePontos = 3 });
+
+        Assert.AreEqual(HttpStatusCode.NotFound, resposta.StatusCode);
+
+        await using var contextoDepois = CriarContexto();
+        Assert.AreEqual(
+            lotesAntes,
+            await contextoDepois.LotesImportacao.CountAsync(lote => lote.Fonte == FonteImportacao.FontePublica));
+    }
+
+    [TestMethod]
+    public async Task Semeadura_habilitada_cria_candidatos_com_atribuicao_e_horarios()
+    {
+        var nonce = Guid.NewGuid().ToString("N")[..8];
+        var nomeDoPonto = $"Ponto Semeadura {nonce}";
+        Fonte.Configurar(new ResultadoDaFontePublica(
+            Pontos:
+            [
+                new PontoDeFontePublica(
+                    Identificador: $"osm:node/{nonce}",
+                    Nome: nomeDoPonto,
+                    Operador: "Cooperativa Externa",
+                    Latitude: -16.71,
+                    Longitude: -49.30,
+                    Rua: $"Rua Semeadura {nonce}",
+                    Bairro: "Setor Semeadura",
+                    HorarioLivre: "Mo-Fr 08:00-17:00",
+                    CodigosDeTipos: ["metal"],
+                    UrlDoRegistro: $"https://www.openstreetmap.org/node/{nonce}",
+                    Atribuicao: MapeadorDoOpenStreetMap.Atribuicao),
+            ],
+            Consultada: true,
+            Disponivel: true,
+            Aviso: null));
+
+        using var cliente = _fabricaComSemeadura.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+
+        var resposta = await EnviarJsonAsync(
+            cliente,
+            HttpMethod.Post,
+            "/api/v1/pontos/importacoes/fonte-publica",
+            token,
+            new { municipioId = MunicipioGoiania, maximoDePontos = 7 });
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.OK, resposta.StatusCode, corpo);
+
+        using var documento = JsonDocument.Parse(corpo);
+        Assert.AreEqual(1, documento.RootElement.GetProperty("candidatosCriados").GetInt32());
+        Assert.IsFalse(documento.RootElement.GetProperty("loteJaExistente").GetBoolean());
+        var loteId = documento.RootElement.GetProperty("loteImportacaoId").GetGuid();
+
+        await using var contexto = CriarContexto();
+        var candidato = await contexto.PontosImportados.SingleAsync(c => c.LoteImportacaoId == loteId);
+        Assert.AreEqual(MunicipioGoiania, candidato.MunicipioId);
+        StringAssert.Contains(candidato.Atribuicao, "ODbL");
+        StringAssert.Contains(candidato.HorariosLidos, "Mo-Fr 08:00-17:00");
+        Assert.AreEqual(
+            0,
+            await contexto.PontosDeColeta.CountAsync(p => p.Nome == nomeDoPonto));
+    }
+
+    [TestMethod]
+    public async Task Semeadura_com_fonte_indisponivel_cria_lote_com_aviso()
+    {
+        const string aviso = "Fonte pública fora do ar no teste.";
+        Fonte.Configurar(new ResultadoDaFontePublica(
+            Pontos: [],
+            Consultada: true,
+            Disponivel: false,
+            Aviso: aviso));
+
+        using var cliente = _fabricaComSemeadura.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+
+        var resposta = await EnviarJsonAsync(
+            cliente,
+            HttpMethod.Post,
+            "/api/v1/pontos/importacoes/fonte-publica",
+            token,
+            new { municipioId = MunicipioGoiania, maximoDePontos = 8 });
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.OK, resposta.StatusCode, corpo);
+
+        using var documento = JsonDocument.Parse(corpo);
+        Assert.AreEqual(0, documento.RootElement.GetProperty("candidatosCriados").GetInt32());
+        Assert.AreEqual(aviso, documento.RootElement.GetProperty("aviso").GetString());
+        var loteId = documento.RootElement.GetProperty("loteImportacaoId").GetGuid();
+
+        var lote = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}",
+            token));
+        Assert.AreEqual(HttpStatusCode.OK, lote.StatusCode);
+        using var corpoLote = JsonDocument.Parse(await lote.Content.ReadAsStringAsync());
+        Assert.AreEqual(aviso, corpoLote.RootElement.GetProperty("avisos").GetString());
+
+        var lista = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}/candidatos",
+            token));
+        Assert.AreEqual(HttpStatusCode.OK, lista.StatusCode);
+        using var corpoLista = JsonDocument.Parse(await lista.Content.ReadAsStringAsync());
+        Assert.AreEqual(0, corpoLista.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task Filtro_por_municipio_na_fila_de_candidatos()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+        var nonce = Guid.NewGuid().ToString("N")[..8];
+        var csv = "nome,rua,numero,latitude,longitude,tipos,municipio,uf\n" +
+            $"Candidato Municipio {nonce},Rua Municipio {nonce},10,-16.6869,-49.2648,metal,Goiânia,GO\n";
+
+        var upload = await EnviarPlanilhaAsync(cliente, token, csv);
+        Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
+        using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
+        var loteId = corpoUpload.RootElement.GetProperty("id").GetGuid();
+
+        var listaGoiania = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}/candidatos?municipioId={MunicipioGoiania}",
+            token));
+        Assert.AreEqual(HttpStatusCode.OK, listaGoiania.StatusCode);
+        using var corpoGoiania = JsonDocument.Parse(await listaGoiania.Content.ReadAsStringAsync());
+        Assert.AreEqual(1, corpoGoiania.RootElement.GetProperty("total").GetInt32());
+        Assert.AreEqual(
+            MunicipioGoiania,
+            corpoGoiania.RootElement.GetProperty("itens")[0].GetProperty("municipioId").GetInt32());
+
+        var listaOutro = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}/candidatos?municipioId=9999999",
+            token));
+        Assert.AreEqual(HttpStatusCode.OK, listaOutro.StatusCode);
+        using var corpoOutro = JsonDocument.Parse(await listaOutro.Content.ReadAsStringAsync());
+        Assert.AreEqual(0, corpoOutro.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task Horarios_da_planilha_sao_lidos_no_candidato()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+        var nonce = Guid.NewGuid().ToString("N")[..8];
+        var csv = "nome,rua,numero,latitude,longitude,tipos,horarios\n" +
+            $"Candidato Horario {nonce},Rua Horario {nonce},10,-16.6869,-49.2648,metal,Seg-Sex 08:00-17:00\n";
+
+        var upload = await EnviarPlanilhaAsync(cliente, token, csv);
+        Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
+        using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
+        var loteId = corpoUpload.RootElement.GetProperty("id").GetGuid();
+
+        var lista = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}/candidatos",
+            token));
+        Assert.AreEqual(HttpStatusCode.OK, lista.StatusCode);
+        using var corpoLista = JsonDocument.Parse(await lista.Content.ReadAsStringAsync());
+        Assert.AreEqual(
+            "Seg-Sex 08:00-17:00",
+            corpoLista.RootElement.GetProperty("itens")[0].GetProperty("horariosLidos").GetString());
+
+        await using var contexto = CriarContexto();
+        var candidato = await contexto.PontosImportados.SingleAsync(c => c.LoteImportacaoId == loteId);
+        Assert.AreEqual("Seg-Sex 08:00-17:00", candidato.HorariosLidos);
+    }
+
+    [TestMethod]
+    public async Task Candidato_nao_aparece_na_consulta_publica_nem_nas_opcoes()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+        var nonce = Guid.NewGuid().ToString("N")[..8];
+        var nome = $"Ponto Invisivel {nonce}";
+        var csv = "nome,rua,numero,latitude,longitude,tipos\n" +
+            $"{nome},Rua Invisivel {nonce},10,-16.6869,-49.2648,metal\n";
+
+        var upload = await EnviarPlanilhaAsync(cliente, token, csv);
+        Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
+        using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
+        var loteId = corpoUpload.RootElement.GetProperty("id").GetGuid();
+        var candidatoId = await PrimeiroCandidatoAsync(cliente, token, loteId);
+
+        var publica = await cliente.PostAsJsonAsync(
+            "/api/v1/publico/pontos/busca",
+            new { municipioId = MunicipioGoiania });
+        Assert.AreEqual(HttpStatusCode.OK, publica.StatusCode);
+        using var corpoPublico = JsonDocument.Parse(await publica.Content.ReadAsStringAsync());
+        var nomesPublicos = corpoPublico.RootElement.GetProperty("itens")
+            .EnumerateArray()
+            .Select(item => item.GetProperty("nome").GetString())
+            .ToList();
+        CollectionAssert.DoesNotContain(nomesPublicos, nome);
+
+        var opcoes = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            "/api/v1/pontos/opcoes",
+            token));
+        Assert.AreEqual(HttpStatusCode.OK, opcoes.StatusCode);
+        using var corpoOpcoes = JsonDocument.Parse(await opcoes.Content.ReadAsStringAsync());
+        var nomesDasOpcoes = corpoOpcoes.RootElement
+            .EnumerateArray()
+            .Select(item => item.GetProperty("nome").GetString())
+            .ToList();
+        CollectionAssert.DoesNotContain(nomesDasOpcoes, nome);
+
+        var pontoDoCandidato = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/{candidatoId}",
+            token));
+        Assert.AreEqual(HttpStatusCode.NotFound, pontoDoCandidato.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Colunas_nao_mapeadas_nao_vazam_para_log_resposta_ou_auditoria()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+        var nonce = Guid.NewGuid().ToString("N")[..8];
+        var marcador = $"pii-{nonce}";
+        var csv = "nome,rua,numero,latitude,longitude,tipos,cpf,telefone,contato,endereco_retirada\n" +
+            $"Ponto PII {nonce},Rua PII {nonce},10,-16.6869,-49.2648,metal,{marcador},{marcador},{marcador},{marcador}\n";
+
+        Logs.Limpar();
+        var upload = await EnviarPlanilhaAsync(cliente, token, csv);
+        var corpoUpload = await upload.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode, corpoUpload);
+        Assert.IsFalse(corpoUpload.Contains(marcador, StringComparison.Ordinal));
+        using var documento = JsonDocument.Parse(corpoUpload);
+        var loteId = documento.RootElement.GetProperty("id").GetGuid();
+
+        var lote = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}",
+            token));
+        var corpoLote = await lote.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.OK, lote.StatusCode, corpoLote);
+        Assert.IsFalse(corpoLote.Contains(marcador, StringComparison.Ordinal));
+
+        var lista = await cliente.SendAsync(Requisicao(
+            HttpMethod.Get,
+            $"/api/v1/pontos/importacoes/{loteId}/candidatos",
+            token));
+        var corpoLista = await lista.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.OK, lista.StatusCode, corpoLista);
+        Assert.IsFalse(corpoLista.Contains(marcador, StringComparison.Ordinal));
+
+        foreach (var mensagem in Logs.ObterMensagens())
+        {
+            Assert.IsFalse(
+                mensagem.Contains(marcador, StringComparison.Ordinal),
+                $"Dado pessoal encontrado em log: {mensagem}");
+        }
+
+        await using var contexto = CriarContexto();
+        var candidato = await contexto.PontosImportados.SingleAsync(c => c.LoteImportacaoId == loteId);
+        Assert.IsFalse(candidato.Endereco?.Contains(marcador, StringComparison.Ordinal) == true);
+
+        var auditorias = await contexto.Auditorias
+            .AsNoTracking()
+            .Where(auditoria => auditoria.OrganizacaoId == _organizacaoAId)
+            .ToListAsync();
+        Assert.IsFalse(auditorias.Any(auditoria =>
+            (auditoria.CamposAlterados ?? string.Empty).Contains(marcador, StringComparison.Ordinal)
+            || auditoria.Acao.Contains(marcador, StringComparison.Ordinal)
+            || auditoria.Entidade.Contains(marcador, StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task Aprovacoes_simultaneas_criam_apenas_um_ponto()
+    {
+        using var cliente = _fabrica.CreateClient();
+        var token = await EntrarAsync(cliente, _emailAdminA);
+        var upload = await EnviarPlanilhaAsync(cliente, token, PlanilhaValida("Ponto Concorrente", 1));
+        Assert.AreEqual(HttpStatusCode.Created, upload.StatusCode);
+        using var corpoUpload = JsonDocument.Parse(await upload.Content.ReadAsStringAsync());
+        var loteId = corpoUpload.RootElement.GetProperty("id").GetGuid();
+        var candidatoId = await PrimeiroCandidatoAsync(cliente, token, loteId);
+
+        var primeira = AprovarAsync(cliente, token, candidatoId);
+        var segunda = AprovarAsync(cliente, token, candidatoId);
+        var respostas = await Task.WhenAll(primeira, segunda);
+
+        Assert.AreEqual(1, respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.OK));
+        Assert.AreEqual(
+            1,
+            respostas.Count(resposta => resposta.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound));
+
+        await using var contexto = CriarContexto();
+        Assert.AreEqual(
+            1,
+            await contexto.PontosDeColeta.CountAsync(ponto => ponto.Nome == "Ponto Concorrente 1"));
+        var candidato = await contexto.PontosImportados.SingleAsync(c => c.Id == candidatoId);
+        Assert.AreEqual(SituacaoCandidato.Aprovada, candidato.Situacao);
+        Assert.AreEqual(
+            1,
+            await contexto.Auditorias.CountAsync(auditoria =>
+                auditoria.EntidadeId == candidatoId
+                && auditoria.Acao == "candidato.aprovado"));
+    }
+
+    private static async Task<HttpResponseMessage> AprovarAsync(
+        HttpClient cliente,
+        string token,
+        Guid candidatoId)
+    {
+        return await EnviarJsonAsync(
+            cliente,
+            HttpMethod.Post,
+            $"/api/v1/pontos/importacoes/{candidatoId}/aprovar",
+            token,
+            new { municipioId = MunicipioGoiania });
+    }
+
     private static async Task<Guid> PrimeiroCandidatoAsync(HttpClient cliente, string token, Guid loteId)
     {
         var lista = await cliente.SendAsync(Requisicao(
@@ -411,15 +752,32 @@ public sealed class ImportacoesApiTests
             await contexto.Database.MigrateAsync();
         }
 
+        var configuracoes = new Dictionary<string, string?>
+        {
+            ["LimitesDeTaxa:Login:PermitLimit"] = "1000",
+            ["LimitesDeTaxa:Refresh:PermitLimit"] = "1000",
+            ["LimitesDeTaxa:Cadastro:PermitLimit"] = "1000",
+        };
+
         _fabrica = new ApiDeTeste(
             _conexao,
-            new Dictionary<string, string?>
-            {
-                ["LimitesDeTaxa:Login:PermitLimit"] = "1000",
-                ["LimitesDeTaxa:Refresh:PermitLimit"] = "1000",
-                ["LimitesDeTaxa:Cadastro:PermitLimit"] = "1000",
-            });
+            configuracoes,
+            configurarLogging: logging => logging.AddProvider(Logs));
         _ = _fabrica.Services;
+
+        _fabricaComSemeadura = new ApiDeTeste(
+            _conexao,
+            new Dictionary<string, string?>(configuracoes)
+            {
+                ["FontesPublicas:Pontos:SemeaduraAtiva"] = "true",
+            },
+            configurarLogging: logging => logging.AddProvider(Logs),
+            configurarServicos: servicos =>
+            {
+                servicos.RemoveAll<IFontePublicaDePontos>();
+                servicos.AddSingleton<IFontePublicaDePontos>(Fonte);
+            });
+        _ = _fabricaComSemeadura.Services;
 
         var servicos = new ServiceCollection();
         servicos.AddLogging();
@@ -485,6 +843,7 @@ public sealed class ImportacoesApiTests
 
     private static async Task LimparAsync()
     {
+        if (_fabricaComSemeadura is not null) await _fabricaComSemeadura.DisposeAsync();
         if (_fabrica is not null) await _fabrica.DisposeAsync();
         if (_provedor is not null)
         {
@@ -503,5 +862,23 @@ public sealed class ImportacoesApiTests
             .UseSqlServer(_conexao, sqlServer => sqlServer.UseNetTopologySuite())
             .Options;
         return new ColetaSeletivaDbContext(options, new TenantContext());
+    }
+
+    private sealed class FontePublicaFalsa : IFontePublicaDePontos
+    {
+        private ResultadoDaFontePublica _resposta =
+            new([], Consultada: false, Disponivel: false, Aviso: null);
+
+        public void Configurar(ResultadoDaFontePublica resposta)
+        {
+            _resposta = resposta;
+        }
+
+        public Task<ResultadoDaFontePublica> BuscarAsync(
+            ConsultaDeFontePublica consulta,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_resposta);
+        }
     }
 }
