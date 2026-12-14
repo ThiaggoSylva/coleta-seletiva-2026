@@ -5,15 +5,31 @@ namespace ColetaSeletiva.Application.Acesso.SegundoFator;
 
 public sealed record HabilitarSegundoFatorResposta(
     string Segredo,
-    string UriDeProvisionamento);
+    string Chave,
+    string Secret,
+    string UriDeProvisionamento,
+    string Uri,
+    string OtpauthUri);
 
 public sealed record CodigosRecuperacaoResposta(
-    IReadOnlyList<string> CodigosRecuperacao);
+    IReadOnlyList<string> CodigosRecuperacao,
+    IReadOnlyList<string> RecoveryCodes,
+    IReadOnlyList<string> Codigos);
 
 public sealed record ConfirmarSegundoFatorEntrada(
-    string? Codigo = null)
+    string? Codigo = null,
+    string? CodigoTotp = null,
+    string? CodigoSegundoFator = null,
+    string? Code = null,
+    string? Token = null,
+    string? Totp = null,
+    string? Otp = null,
+    string? CodigoOtp = null,
+    string? TokenSegundoFator = null)
 {
-    public string? ObterCodigo() => Codigo?.Trim();
+    public string? ObterCodigo() =>
+        new[] { Codigo, CodigoTotp, CodigoSegundoFator, Code, Token, Totp, Otp, CodigoOtp, TokenSegundoFator }
+            .FirstOrDefault(valor => !string.IsNullOrWhiteSpace(valor))?.Trim();
 }
 
 public interface ISegundoFatorDeContas

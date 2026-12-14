@@ -84,6 +84,10 @@ public sealed class ContaController : ControllerBase
     }
 
     [HttpPost("segundo-fator/habilitar")]
+    [HttpPost("totp/habilitar")]
+    [HttpPost("totp/enable")]
+    [HttpPost("2fa/habilitar")]
+    [HttpPost("2fa/enable")]
     [ProducesResponseType<HabilitarSegundoFatorResposta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -99,6 +103,11 @@ public sealed class ContaController : ControllerBase
     }
 
     [HttpPost("segundo-fator/confirmar")]
+    [HttpPost("totp/confirmar")]
+    [HttpPost("totp/confirm")]
+    [HttpPost("totp/verify")]
+    [HttpPost("2fa/confirmar")]
+    [HttpPost("2fa/confirm")]
     [ProducesResponseType<CodigosRecuperacaoResposta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -117,6 +126,10 @@ public sealed class ContaController : ControllerBase
     }
 
     [HttpDelete("segundo-fator")]
+    [HttpDelete("totp")]
+    [HttpDelete("totp/revogar")]
+    [HttpDelete("totp/disable")]
+    [HttpDelete("2fa")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -130,6 +143,11 @@ public sealed class ContaController : ControllerBase
     }
 
     [HttpPost("segundo-fator/codigos-recuperacao/regenerar")]
+    [HttpPost("segundo-fator/regenerar-codigos")]
+    [HttpPost("totp/codigos-recuperacao/regenerar")]
+    [HttpPost("totp/regenerar-codigos")]
+    [HttpPost("totp/recovery-codes/regenerate")]
+    [HttpPost("2fa/codigos-recuperacao/regenerar")]
     [ProducesResponseType<CodigosRecuperacaoResposta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

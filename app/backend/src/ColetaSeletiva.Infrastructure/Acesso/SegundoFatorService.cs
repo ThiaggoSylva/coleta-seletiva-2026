@@ -50,7 +50,11 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
 
         return Result.Ok(new HabilitarSegundoFatorResposta(
             Segredo: segredo,
-            UriDeProvisionamento: uri));
+            Chave: segredo,
+            Secret: segredo,
+            UriDeProvisionamento: uri,
+            Uri: uri,
+            OtpauthUri: uri));
     }
 
     public async Task<Result<CodigosRecuperacaoResposta>> ConfirmarAsync(
@@ -90,7 +94,9 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
         var lista = codes?.ToList() ?? new List<string>();
 
         return Result.Ok(new CodigosRecuperacaoResposta(
-            CodigosRecuperacao: lista));
+            CodigosRecuperacao: lista,
+            RecoveryCodes: lista,
+            Codigos: lista));
     }
 
     public async Task<Result> RevogarAsync(
@@ -144,6 +150,8 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
         var lista = codes?.ToList() ?? new List<string>();
 
         return Result.Ok(new CodigosRecuperacaoResposta(
-            CodigosRecuperacao: lista));
+            CodigosRecuperacao: lista,
+            RecoveryCodes: lista,
+            Codigos: lista));
     }
 }
