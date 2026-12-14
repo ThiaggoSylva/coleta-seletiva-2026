@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
+import { vi } from 'vitest';
 import { ArmazenamentoLocalCifrado } from '../../../core/offline/armazenamento-local.service';
 import { FilaDeExecucoesService } from '../../../core/offline/fila-de-execucoes.service';
 import { RotaBaixada } from '../../../core/offline/rota-offline.service';
@@ -32,7 +33,7 @@ const ROTA: RotaBaixada = {
   ],
 };
 
-async function montarComponente(): Promise<HTMLElement> {
+async function montarComponente(): Promise<ComponentFixture<RotaDoColetorPage>> {
   const fixture = TestBed.createComponent(RotaDoColetorPage);
   await fixture.whenStable();
 
@@ -45,7 +46,7 @@ async function montarComponente(): Promise<HTMLElement> {
     await new Promise((resolver) => setTimeout(resolver, 10));
   }
 
-  return fixture.nativeElement as HTMLElement;
+  return fixture;
 }
 
 describe('RotaDoColetorPage', () => {
@@ -67,7 +68,8 @@ describe('RotaDoColetorPage', () => {
   it('mostra a rota baixada com estado online e contador de pendências', async () => {
     await TestBed.inject(ArmazenamentoLocalCifrado).salvarRota(ROTA);
 
-    const elemento = await montarComponente();
+    const fixture = await montarComponente();
+    const elemento = fixture.nativeElement as HTMLElement;
 
     expect(elemento.textContent).toContain('Rota do coletor');
     expect(elemento.textContent).toContain('Ana Silva');
@@ -113,11 +115,12 @@ describe('RotaDoColetorPage', () => {
     });
     const chave = registro.situacao === 'pendente' ? registro.execucao.chaveSincronizacao : '';
 
-    const fixture = TestBed.createComponent(RotaDoColetorPage);
-    await fixture.whenStable();
-    fixture.detectChanges();
+    // Espera a carga inicial da tela terminar. Se a sincronização correr antes dela,
+    // a leitura do IndexedDB sobrescreve o conflito recém-gravado e o teste falha.
+    const fixture = await montarComponente();
+    const elemento = fixture.nativeElement as HTMLElement;
 
-    const botao = (fixture.nativeElement as HTMLElement).querySelector('.botao-primario');
+    const botao = elemento.querySelector('.botao-primario');
     expect(botao?.className).toContain('min-h-11');
     (botao as HTMLButtonElement).click();
 
@@ -131,15 +134,13 @@ describe('RotaDoColetorPage', () => {
       ],
     });
 
-    const elemento = fixture.nativeElement as HTMLElement;
-    for (
-      let tentativa = 0;
-      tentativa < 20 && !elemento.textContent?.includes('Revisar conflitos');
-      tentativa++
-    ) {
-      fixture.detectChanges();
-      await new Promise((resolver) => setTimeout(resolver, 10));
-    }
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(elemento.textContent).toContain('Revisar conflitos');
+      },
+      { timeout: 5000, interval: 10 },
+    );
     fixture.detectChanges();
 
     expect(elemento.textContent).toContain('Revisar conflitos');
@@ -225,8 +226,8 @@ describe('RotaDoColetorPage', () => {
   });
 
   it('oferece alvos de toque com pelo menos 44 pixels', async () => {
-    const elemento = await montarComponente();
-    const botao = elemento.querySelector('button');
+    const fixture = await montarComponente();
+    const botao = (fixture.nativeElement as HTMLElement).querySelector('button');
 
     expect(botao?.className).toContain('min-h-11');
     expect(botao?.className).toContain('botao-secundario');
