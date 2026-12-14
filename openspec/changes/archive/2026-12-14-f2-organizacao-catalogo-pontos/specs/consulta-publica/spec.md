@@ -1,11 +1,11 @@
-# consulta-publica Specification
+# Spec Delta
 
 ## Purpose
 
 Define a consulta anônima e somente leitura de pontos de coleta de organizações publicadas, com
 filtros por município, tipo, aberto agora e proximidade, sem qualquer dado pessoal.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Busca pública de pontos
 
