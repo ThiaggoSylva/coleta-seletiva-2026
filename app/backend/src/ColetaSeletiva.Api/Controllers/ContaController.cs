@@ -118,18 +118,11 @@ public sealed class ContaController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
 
-        try
-        {
-            var resultado = await _confirmarSegundoFator.ExecutarAsync(entrada, cancellationToken);
+        var resultado = await _confirmarSegundoFator.ExecutarAsync(entrada, cancellationToken);
 
-            return resultado.IsSuccess
-                ? Ok(resultado.Value)
-                : this.ParaProblemDetails(resultado.Errors);
-        }
-        catch (Exception ex)
-        {
-            return Problem(title: $"{ex.GetType().FullName}: {ex.Message}", statusCode: 500);
-        }
+        return resultado.IsSuccess
+            ? Ok(resultado.Value)
+            : this.ParaProblemDetails(resultado.Errors);
     }
 
     [HttpDelete("segundo-fator")]
