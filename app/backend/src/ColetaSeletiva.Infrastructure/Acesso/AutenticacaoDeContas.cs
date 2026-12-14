@@ -103,6 +103,14 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
                 return null;
             }
         }
+        else if (papel == Papeis.AdministradorDaPlataforma)
+        {
+            // O papel global da plataforma não tem organização (RF-20; DT-31).
+            if (usuario.OrganizacaoId is not null)
+            {
+                return null;
+            }
+        }
         else if (usuario.OrganizacaoId is null)
         {
             return null;

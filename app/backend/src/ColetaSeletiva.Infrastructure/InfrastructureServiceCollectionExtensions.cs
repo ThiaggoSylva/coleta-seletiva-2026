@@ -129,7 +129,8 @@ public static class InfrastructureServiceCollectionExtensions
                 options.Password.RequireNonAlphanumeric = true;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<ColetaSeletivaDbContext>();
+            .AddEntityFrameworkStores<ColetaSeletivaDbContext>()
+            .AddTokenProvider<AuthenticatorTokenProvider<Usuario>>("Authenticator");
 
         return services;
     }
