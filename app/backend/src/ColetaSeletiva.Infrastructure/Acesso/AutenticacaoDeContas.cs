@@ -26,19 +26,28 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
 
         var identificadorNormalizado = identificador.Trim();
         var usuario = await LocalizarAsync(identificadorNormalizado);
-        if (usuario is null || !usuario.Ativo)
+        if (usuario is null)
         {
+            Console.WriteLine($"AUTHDBG null ident={identificadorNormalizado}");
+            return FalhaComCredenciais();
+        }
+        if (!usuario.Ativo)
+        {
+            Console.WriteLine($"AUTHDBG inativo id={usuario.Id}");
             return FalhaComCredenciais();
         }
 
         if (!await _usuarios.CheckPasswordAsync(usuario, senha))
         {
+            Console.WriteLine($"AUTHDBG senha id={usuario.Id}");
             return FalhaComCredenciais();
         }
 
         var conta = await MontarContaAsync(usuario);
         if (conta is null)
         {
+            var roles = await _usuarios.GetRolesAsync(usuario);
+            Console.WriteLine($"AUTHDBG montar-null id={usuario.Id} roles={string.Join(',', roles)} org={usuario.OrganizacaoId}");
             return FalhaComCredenciais();
         }
 
