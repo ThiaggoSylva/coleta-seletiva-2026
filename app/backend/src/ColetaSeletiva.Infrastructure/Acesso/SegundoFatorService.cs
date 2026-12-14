@@ -62,6 +62,8 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
         string codigo,
         CancellationToken cancellationToken = default)
     {
+        try
+        {
         var usuario = await _usuarios.FindByIdAsync(usuarioId.ToString());
         if (usuario is null || usuario.OrganizacaoId is null)
         {
@@ -97,6 +99,12 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
             CodigosRecuperacao: lista,
             RecoveryCodes: lista,
             Codigos: lista));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"CONFIRM EXCEPTION: {ex}");
+            throw;
+        }
     }
 
     public async Task<Result> RevogarAsync(
