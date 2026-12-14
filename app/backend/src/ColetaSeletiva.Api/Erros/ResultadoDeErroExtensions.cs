@@ -63,6 +63,16 @@ internal static class ResultadoDeErroExtensions
                 traceId);
         }
 
+        var arquivoGrande = erros.OfType<ErroDeArquivoGrande>().FirstOrDefault();
+        if (arquivoGrande is not null)
+        {
+            return CriarProblema(
+                StatusCodes.Status413PayloadTooLarge,
+                CodigosDeErro.ArquivoRecusado,
+                arquivoGrande.Message,
+                traceId);
+        }
+
         var arquivoRecusado = erros.OfType<ErroDeArquivoRecusado>().FirstOrDefault();
         if (arquivoRecusado is not null)
         {

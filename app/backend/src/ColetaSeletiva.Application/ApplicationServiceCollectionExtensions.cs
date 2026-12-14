@@ -57,6 +57,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<DefinirPublicacaoHandler>();
         services.AddScoped<CriarPontoHandler>();
         services.AddScoped<SemearPontosPublicosHandler>();
+        services.AddScoped<ImportarLoteHandler>();
+        services.AddScoped<ObterLoteDeImportacaoHandler>();
+        services.AddScoped<ListarCandidatosDeImportacaoHandler>();
         services.AddScoped<AprovarCandidatoHandler>();
         services.AddScoped<CorrigirCandidatoHandler>();
         services.AddScoped<RejeitarCandidatoHandler>();

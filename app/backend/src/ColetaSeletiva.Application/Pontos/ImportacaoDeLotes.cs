@@ -17,6 +17,19 @@ public interface ILotesImportacao
         ResultadoDaImportacao resultadoDaLeitura,
         string? avisos = null,
         CancellationToken cancellationToken = default);
+
+    Task<LoteImportacaoResposta?> ObterAsync(
+        Guid organizacaoId,
+        Guid loteId,
+        CancellationToken cancellationToken = default);
+
+    Task<PaginaDeCandidatos?> ListarCandidatosAsync(
+        Guid organizacaoId,
+        Guid loteId,
+        SituacaoCandidato? situacao,
+        int pagina,
+        int tamanho,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Resultado da persistência de um lote.</summary>

@@ -69,11 +69,16 @@ public sealed class LotesImportacaoService : ILotesImportacao
             .ToListAsync(cancellationToken);
 
         // Primeira passagem: classifica cada linha e monta a lista de candidatos a criar.
-        var aCriar = new List<(LinhaDeImportacao Linha, bool PendenciaDeTipo, Guid? DuplicadoDeId)>();
+        var aCriar = new List<(LinhaDeImportacao Linha, bool PendenciaDeTipo, Guid? DuplicadoDeId, int? IndiceDuplicadoNovo)>();
         var duplicados = 0;
 
         foreach (var linha in resultadoDaLeitura.Linhas)
         {
+            if (linha.Erros.Count > 0)
+            {
+                continue;
+            }
+
             var nomeNormalizado = NormalizacaoDeCandidato.Normalizar(linha.Nome ?? string.Empty);
             var endereco = MontarEndereco(linha);
             var enderecoNormalizado = NormalizacaoDeCandidato.Normalizar(endereco ?? string.Empty);
@@ -82,6 +87,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
             var lon = linha.Longitude ?? 0;
 
             Guid? duplicadoDeId = null;
+            int? indiceDuplicadoNovo = null;
             double? menorDistancia = null;
 
             // Candidatos pendentes existentes.
@@ -114,6 +120,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 {
                     menorDistancia = dist;
                     duplicadoDeId = c.Id;
+                    indiceDuplicadoNovo = null;
                 }
             }
 
@@ -144,6 +151,40 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 {
                     menorDistancia = dist;
                     duplicadoDeId = p.Id;
+                    indiceDuplicadoNovo = null;
+                }
+            }
+
+            // Candidatos aceitos no mesmo lote, antes da gravação.
+            for (var indice = 0; indice < aCriar.Count; indice++)
+            {
+                var anterior = aCriar[indice].Linha;
+                var aNome = NormalizacaoDeCandidato.Normalizar(anterior.Nome ?? string.Empty);
+                var aEndereco = NormalizacaoDeCandidato.Normalizar(MontarEndereco(anterior) ?? string.Empty);
+                var mesmoNome = !string.IsNullOrWhiteSpace(nomeNormalizado)
+                    && string.Equals(aNome, nomeNormalizado, StringComparison.Ordinal);
+                var mesmoEndereco = !string.IsNullOrWhiteSpace(enderecoNormalizado)
+                    && string.Equals(aEndereco, enderecoNormalizado, StringComparison.Ordinal);
+                if (!mesmoNome && !mesmoEndereco)
+                {
+                    continue;
+                }
+
+                var dist = DistanciaMetros(
+                    anterior.Latitude ?? 0,
+                    anterior.Longitude ?? 0,
+                    lat,
+                    lon);
+                if (dist > ParametrosDeDeduplicacao.RaioTotalMetros)
+                {
+                    continue;
+                }
+
+                if (menorDistancia is null || dist < menorDistancia.Value)
+                {
+                    menorDistancia = dist;
+                    duplicadoDeId = null;
+                    indiceDuplicadoNovo = indice;
                 }
             }
 
@@ -159,7 +200,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 continue;
             }
 
-            if (duplicadoDeId is not null)
+            if (duplicadoDeId is not null || indiceDuplicadoNovo is not null)
             {
                 duplicados++;
             }
@@ -181,7 +222,7 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 pendenciaDeTipo = true;
             }
 
-            aCriar.Add((linha, pendenciaDeTipo, duplicadoDeId));
+            aCriar.Add((linha, pendenciaDeTipo, duplicadoDeId, indiceDuplicadoNovo));
         }
 
         var candidatosCriados = aCriar.Count;
@@ -204,7 +245,8 @@ public sealed class LotesImportacaoService : ILotesImportacao
         _dbContext.LotesImportacao.Add(lote);
 
         // Segunda passagem: cria os candidatos.
-        foreach (var (linha, pendenciaDeTipo, duplicadoDeId) in aCriar)
+        var idsCriados = new List<Guid>(aCriar.Count);
+        foreach (var (linha, pendenciaDeTipo, duplicadoDeId, indiceDuplicadoNovo) in aCriar)
         {
             var nomeNormalizado = NormalizacaoDeCandidato.Normalizar(linha.Nome ?? string.Empty);
             var endereco = MontarEndereco(linha);
@@ -227,7 +269,13 @@ public sealed class LotesImportacaoService : ILotesImportacao
                 agora: agora);
             ((IEntidadeDaOrganizacao)candidato).OrganizacaoId = organizacaoId;
 
+            if (indiceDuplicadoNovo is int indice)
+            {
+                candidato.MarcarDuplicado(idsCriados[indice]);
+            }
+
             _dbContext.PontosImportados.Add(candidato);
+            idsCriados.Add(candidato.Id);
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -239,6 +287,86 @@ public sealed class LotesImportacaoService : ILotesImportacao
             Duplicados: duplicados,
             ComPendenciaDeTipo: comPendencia,
             LoteJaExistente: false);
+    }
+
+    public async Task<LoteImportacaoResposta?> ObterAsync(
+        Guid organizacaoId,
+        Guid loteId,
+        CancellationToken cancellationToken = default)
+    {
+        var lote = await _dbContext.LotesImportacao
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                item => item.Id == loteId && item.OrganizacaoId == organizacaoId,
+                cancellationToken);
+
+        return lote is null
+            ? null
+            : new LoteImportacaoResposta(
+                lote.Id,
+                lote.Fonte.ToString(),
+                lote.Nome,
+                lote.TamanhoBytes,
+                lote.CriadoEmUtc,
+                lote.TotalLinhas,
+                lote.CandidatosCriados,
+                lote.Duplicados,
+                lote.ComPendenciaDeTipo,
+                lote.Avisos,
+                LoteJaExistente: false);
+    }
+
+    public async Task<PaginaDeCandidatos?> ListarCandidatosAsync(
+        Guid organizacaoId,
+        Guid loteId,
+        SituacaoCandidato? situacao,
+        int pagina,
+        int tamanho,
+        CancellationToken cancellationToken = default)
+    {
+        var loteExiste = await _dbContext.LotesImportacao
+            .AsNoTracking()
+            .AnyAsync(
+                lote => lote.Id == loteId && lote.OrganizacaoId == organizacaoId,
+                cancellationToken);
+
+        if (!loteExiste)
+        {
+            return null;
+        }
+
+        var consulta = _dbContext.PontosImportados
+            .AsNoTracking()
+            .Where(candidato =>
+                candidato.OrganizacaoId == organizacaoId
+                && candidato.LoteImportacaoId == loteId);
+
+        if (situacao is not null)
+        {
+            consulta = consulta.Where(candidato => candidato.Situacao == situacao);
+        }
+
+        var total = await consulta.CountAsync(cancellationToken);
+        var itens = await consulta
+            .OrderBy(candidato => candidato.CriadoEmUtc)
+            .ThenBy(candidato => candidato.Id)
+            .Skip((pagina - 1) * tamanho)
+            .Take(tamanho)
+            .Select(candidato => new CandidatoDeImportacaoResposta(
+                candidato.Id,
+                candidato.LoteImportacaoId,
+                candidato.Nome,
+                candidato.Endereco,
+                candidato.Latitude,
+                candidato.Longitude,
+                candidato.TiposLidos,
+                candidato.PendenciaDeTipo,
+                candidato.Situacao.ToString(),
+                candidato.DuplicadoDeId,
+                candidato.PontoDeColetaId))
+            .ToListAsync(cancellationToken);
+
+        return new PaginaDeCandidatos(itens, total, pagina, tamanho);
     }
 
     private static TipoResiduo? ResolverTipo(IReadOnlyList<TipoResiduo> habilitados, string texto)
