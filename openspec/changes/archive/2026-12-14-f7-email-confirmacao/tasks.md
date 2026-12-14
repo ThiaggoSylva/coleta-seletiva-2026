@@ -39,4 +39,6 @@
 
 - [x] 6.1 Documentar configuração de e-mail e MailHog no `app/README.md`.
 - [x] 6.2 Atualizar `docs/tdd.md` com a versão travada de MailKit e a remoção do placeholder.
-- [ ] 6.3 Abrir PR com rastreabilidade, verificações executadas e pendências (revisão de CI).
+- [x] 6.3 Abrir PR com rastreabilidade, verificações executadas e pendências (revisão de CI).
+  O código da fase chegou à `main` pelo PR #22; o fechamento formal da mudança foi registrado
+  no PR de arquivamento, em 2026-12-14.
