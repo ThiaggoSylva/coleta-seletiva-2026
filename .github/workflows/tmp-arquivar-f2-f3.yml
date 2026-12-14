@@ -1,0 +1,61 @@
+name: arquivar-f2-f3
+
+on:
+  push:
+    branches:
+      - docs/f2-f3-fechamento
+
+permissions:
+  contents: write
+
+jobs:
+  arquivar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Transformar e publicar
+        run: |
+          set -euo pipefail
+          F2=openspec/changes/f2-organizacao-catalogo-pontos
+          F3=openspec/changes/f3-retiradas-volumes-relatorios
+          if [ ! -f "$F2/proposal.md" ]; then
+            echo "Nada a fazer"
+            exit 0
+          fi
+          git config user.name "Thiaggo Sylva"
+          git config user.email "thiaggol.silva@gmail.com"
+
+          for f in $F2/specs/*/spec.md $F3/specs/*/spec.md; do
+            cap=$(basename "$(dirname "$f")")
+            mkdir -p "openspec/specs/$cap"
+            cp "$f" "openspec/specs/$cap/spec.md"
+            sed -i '1s/.*/# Spec Delta/' "$f"
+            sed -i 's/^## Requirements$/## ADDED Requirements/' "$f"
+          done
+
+          python3 - <<'PY'
+          import subprocess
+          p = 'openspec/specs/consulta-publica/spec.md'
+          new = open(p).read()
+          base = subprocess.run(['git', 'show', 'HEAD:' + p], capture_output=True, text=True, check=True).stdout
+          extra = base[base.index('### Requirement: Contrato público'):]
+          marker = 'proximidade, sem qualquer dado pessoal.'
+          new = new.replace(marker, 'proximidade, sem qualquer dado pessoal, e registra a\n ampliação do contrato público causada pelos pontos de fontes externas.', 1)
+          new = new.replace('\n ampliação', '\nampliação')
+          open(p, 'w').write(new.rstrip() + '\n\n' + extra)
+          PY
+
+          git mv "$F2" openspec/changes/archive/2026-12-14-f2-organizacao-catalogo-pontos
+          git mv "$F3" openspec/changes/archive/2026-12-14-f3-retiradas-volumes-relatorios
+
+          git add openspec/specs/catalogo-e-tipos openspec/specs/consulta-publica openspec/specs/perfil-da-organizacao openspec/specs/pontos-de-coleta openspec/changes/archive/2026-12-14-f2-organizacao-catalogo-pontos
+          git commit -m "docs(openspec): arquivar a F2 e consolidar suas especificações"
+
+          git add -A openspec/specs openspec/changes
+          git commit -m "docs(openspec): arquivar a F3 e consolidar suas especificações"
+
+          git rm .github/workflows/tmp-arquivar-f2-f3.yml
+          git commit -m "chore: remover fluxo temporário de arquivamento"
+          git push origin HEAD:docs/f2-f3-fechamento
