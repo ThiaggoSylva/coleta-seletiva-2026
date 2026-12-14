@@ -31,6 +31,8 @@ public sealed record CandidatoDeImportacaoResposta(
     double Latitude,
     double Longitude,
     string? TiposLidos,
+    string? HorariosLidos,
+    int? MunicipioId,
     bool PendenciaDeTipo,
     string Situacao,
     Guid? DuplicadoDeId,
@@ -226,6 +228,7 @@ public sealed class ListarCandidatosDeImportacaoHandler
     public async Task<Result<PaginaDeCandidatos>> ExecutarAsync(
         Guid loteId,
         string? situacao,
+        int? municipioId,
         int pagina,
         int tamanho,
         CancellationToken cancellationToken = default)
@@ -238,6 +241,12 @@ public sealed class ListarCandidatosDeImportacaoHandler
 
         pagina = pagina < 1 ? 1 : pagina;
         tamanho = tamanho is < 1 or > TamanhoMaximoDaPagina ? 20 : tamanho;
+
+        if (municipioId is <= 0)
+        {
+            return Result.Fail<PaginaDeCandidatos>(
+                new ErroDeValidacao("municipioId", "Informe um município válido."));
+        }
 
         SituacaoCandidato? filtro = null;
         if (!string.IsNullOrWhiteSpace(situacao))
@@ -255,6 +264,7 @@ public sealed class ListarCandidatosDeImportacaoHandler
             escopo.Value.OrganizacaoId,
             loteId,
             filtro,
+            municipioId,
             pagina,
             tamanho,
             cancellationToken);

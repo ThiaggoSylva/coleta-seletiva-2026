@@ -98,6 +98,7 @@ public sealed class ImportacoesController : ControllerBase
     public async Task<IActionResult> ListarCandidatos(
         Guid id,
         [FromQuery] string? situacao,
+        [FromQuery] int? municipioId,
         [FromQuery] int pagina = 1,
         [FromQuery] int tamanho = 20,
         CancellationToken cancellationToken = default)
@@ -105,6 +106,7 @@ public sealed class ImportacoesController : ControllerBase
         var resultado = await _listarCandidatos.ExecutarAsync(
             id,
             situacao,
+            municipioId,
             pagina,
             tamanho,
             cancellationToken);

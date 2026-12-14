@@ -18,15 +18,15 @@
 
 ## 4. Semeadura por fonte pública
 
-- [ ] 4.1 Implementar o modo semeadura reusando `IFontePublicaDePontos`, habilitado por configuração, gerando apenas candidatos com atribuição ODbL; verificar com teste de integração que, com a flag desligada, a rota responde 404/409 e nenhum candidato é criado (RF-23 emenda; RF-28; RN-14; CA-17; DT-35; DT-43).
-- [ ] 4.2 Tratar indisponibilidade da fonte como aviso no lote, sem erro da curadoria, e gravar a atribuição por candidato; verificar com teste de integração com fonte indisponível (DT-43).
+- [x] 4.1 Implementar o modo semeadura reusando `IFontePublicaDePontos`, habilitado por configuração, gerando apenas candidatos com atribuição ODbL; verificar com teste de integração que, com a flag desligada, a rota responde 404/409 e nenhum candidato é criado (RF-23 emenda; RF-28; RN-14; CA-17; DT-35; DT-43).
+- [x] 4.2 Tratar indisponibilidade da fonte como aviso no lote, sem erro da curadoria, e gravar a atribuição por candidato; verificar com teste de integração com fonte indisponível (DT-43).
 
 ## 5. Fila de curadoria
 
 - [x] 5.1 Implementar aprovação que roda as validações do RF-08 e cria `PontoDeColeta` com `OrigemTipo` e `LoteImportacaoId` na mesma transação, marcando o candidato como Aprovado e registrando `Auditoria`; verificar com teste de integração de sucesso e de falha de validação (RF-28; RN-14; CA-18; DT-43).
 - [x] 5.2 Implementar correção de candidato (nome, endereço, tipo, coordenadas, horário) e rejeição com motivo obrigatório; verificar com testes de integração que correção remove `PendenciaDeTipo` e que rejeição sem motivo devolve 400 (RF-28; RN-14; CA-17; DT-43).
 - [x] 5.3 Implementar tratamento de colisão de nome único com 409, mantendo o candidato Pendente; verificar com teste de integração (decisão Q4, 2026-12-06).
-- [ ] 5.4 Implementar concorrência na aprovação via índice único e checagem de situação; verificar com teste de integração de duas aprovações simultâneas (RN-14; CA-18; DT-43).
+- [x] 5.4 Implementar concorrência na aprovação via índice único e checagem de situação; verificar com teste de integração de duas aprovações simultâneas (RN-14; CA-18; DT-43).
 
 ## 6. Deduplicação
 
@@ -35,13 +35,13 @@
 
 ## 7. API e erros
 
-- [x] 7.1 Expor rotas de importação e curadoria sob `/api/v1/pontos/importacoes`, com policies de Administrador, erros 400/403/404/409/413/422/429 em `ProblemDetails` e OpenAPI; verificar com testes de integração por papel e com asserção sobre o documento OpenAPI (RF-28; RN-14; CA-17; DT-43).
-- [ ] 7.2 Garantir que candidato Pendente ou Rejeitado não apareça na consulta pública, em `GET /pontos/opcoes`, relatórios, retiradas ou volumes; verificar com testes de integração (RN-14; RF-08 emenda).
+- [x] 7.1 Expor rotas de importação e curadoria sob `/api/v1/pontos/importacoes`, com policies de Administrador, erros 400/403/404/409/413/422/429 em `ProblemDetails`, OpenAPI e filtro da fila por município; verificar com testes de integração por papel, filtro e asserção sobre o documento OpenAPI (RF-28; RN-14; CA-17; DT-43).
+- [x] 7.2 Garantir que candidato Pendente ou Rejeitado não apareça na consulta pública, em `GET /pontos/opcoes`, relatórios, retiradas ou volumes; verificar com testes de integração (RN-14; RF-08 emenda).
 
 ## 8. Testes de integração e privacidade
 
 - [x] 8.1 Cobrir isolamento A/B com identificadores conhecidos de outra organização para lotes e candidatos; verificar com testes de integração 404 e ausência de vazamento (RNF-05; CA-17).
-- [ ] 8.2 Cobrir privacidade: teste que falha se surgir campo não previsto em log, resposta ou relatório (RNF-13; CA-17).
+- [x] 8.2 Cobrir privacidade: teste que falha se surgir campo não previsto em log, resposta ou relatório (RNF-13; CA-17).
 - [x] 8.3 Cobrir auditoria append-only para aprovação, correção e rejeição; verificar com teste de integração (RNF-05; CA-18).
 
 ## 9. Coerência e entrega

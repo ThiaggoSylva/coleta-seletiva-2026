@@ -1045,7 +1045,7 @@ O arquivo é processado em área temporária e descartado após a leitura; o lot
 - Entrada de produto: `docs/prd.md`, seção 14, também pendente de validação.
 
 - Próximo passo quando validado: criar a mudança SDD no OpenSpec (por exemplo `/opsx-propose f13-importacao-curadoria`), revisar e aprovar proposal/specs/design/tasks antes de implementar em `app/`.
-- Estado da entrega: a mudança SDD foi implementada no PR #45 (merge `46dffc3` na `main`) e arquivada em `openspec/changes/archive/2026-12-14-f13-importacao-curadoria`, com a spec consolidada em `openspec/specs/importacao-e-curadoria-de-pontos/spec.md`. Pendências de cobertura estão registradas no `pr.md` da mudança.
+- Estado da entrega: a mudança SDD foi implementada no PR #45 (merge `46dffc3` na `main`) e arquivada em `openspec/changes/archive/2026-12-14-f13-importacao-curadoria`, com a spec consolidada em `openspec/specs/importacao-e-curadoria-de-pontos/spec.md`. As pendências de cobertura (semeadura, concorrência, filtro por município, invisibilidade pública, PII e horários) foram fechadas em rodada posterior, com migration aditiva para `MunicipioId` e `Atribuicao` no candidato.
 - Ordem sugerida de execução: migration aditiva e `PontoImportado`; importação de planilha e relatório; fila e aprovação; semeadura por fonte pública; deduplicação contra pontos já cadastrados.
 
 ## 14. Pontos e fotos — revisão de 2026-12-06

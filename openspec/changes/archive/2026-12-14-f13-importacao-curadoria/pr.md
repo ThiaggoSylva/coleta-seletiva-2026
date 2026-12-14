@@ -50,11 +50,10 @@ relatórios.
   dados reais.
 - Licença ODbL: atribuição gravada por candidato e por ponto; revisão jurídica antes de produção
   (PRD 14.11).
-- Pendências de cobertura registradas na mudança: testes de semeadura por fonte pública (4.1 e 4.2),
-  prova de concorrência na aprovação (5.4), filtro por município na fila de candidatos (parte de
-  7.1), prova explícita de invisibilidade pública (7.2), teste de PII em log (8.2) e leitura de
-  horários da planilha. O código principal está entregue e verde; esses itens ficam para a próxima
-  rodada da fase.
+- Pendências de cobertura fechadas em rodada própria sobre a F13: semeadura por fonte pública
+  (4.1 e 4.2), concorrência na aprovação (5.4), filtro por município na fila (7.1), invisibilidade
+  pública (7.2), PII em log, resposta e auditoria (8.2) e leitura de horários da planilha. A rodada
+  acrescenta `MunicipioId` e `Atribuicao` ao candidato, com migration aditiva e reversível.
 - Sem migration nova neste arquivamento; a migration aditiva veio no PR #45 e é reversível por
   contração.
 

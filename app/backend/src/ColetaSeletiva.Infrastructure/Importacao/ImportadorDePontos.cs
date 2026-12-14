@@ -215,6 +215,7 @@ public sealed class ImportadorDePontos : IImportadorDePontos
                 "longitude" or "lon" or "lng" or "long" => "longitude",
                 "observacoes" or "observações" or "obs" or "notes" or "observacao" => "observacoes",
                 "tipos" or "tipos_residuo" or "tipos_de_residuo" or "residuos" or "materials" or "materials_accepted" or "tipos_aceitos" => "tipos",
+                "horarios" or "horario" or "horario_de_funcionamento" or "horarios_de_funcionamento" or "opening_hours" => "horarios",
                 "identificador" or "id_origem" or "origem_id" or "source_id" or "id" => "identificador",
                 _ => null,
             };
@@ -331,6 +332,8 @@ public sealed class ImportadorDePontos : IImportadorDePontos
             Observacoes: Obter("observacoes"),
             Tipos: tipos,
             IdentificadorNaOrigem: Obter("identificador"),
+            HorariosLidos: Obter("horarios"),
+            Atribuicao: null,
             Erros: erros);
     }
 
