@@ -100,7 +100,9 @@ jobs:
           --no-build --no-restore --configuration Release
           --filter "FullyQualifiedName~ContaExclusaoETotp|FullyQualifiedName~ImpactoEVerificacao" --logger "console;verbosity=minimal" > /tmp/test.log 2>&1
           exit_code=$?
-          grep -E "Failed|Passed|Error|Exception|Summary" /tmp/test.log | tail -30
+          echo "===== FAILED TESTS ====="
+          grep -i "Failed!" /tmp/test.log | head -40
+          echo "===== END ====="
           exit $exit_code
 
   frontend:
