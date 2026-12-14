@@ -26,58 +26,28 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
 
         var identificadorNormalizado = identificador.Trim();
         var usuario = await LocalizarAsync(identificadorNormalizado);
-        string? motivo = null;
-        if (usuario is null)
+        if (usuario is null || !usuario.Ativo)
         {
-            motivo = $"null ident={identificadorNormalizado}";
-        }
-        else if (!usuario.Ativo)
-        {
-            motivo = $"inativo id={usuario.Id}";
-        }
-        else if (!await _usuarios.CheckPasswordAsync(usuario, senha))
-        {
-            motivo = $"senha id={usuario.Id}";
-        }
-        else
-        {
-            var contaTmp = await MontarContaAsync(usuario);
-            if (contaTmp is null)
-            {
-                var roles = await _usuarios.GetRolesAsync(usuario);
-                motivo = $"montar-null id={usuario.Id} roles={string.Join(',', roles)} org={usuario.OrganizacaoId}";
-            }
-            else
-            {
-                var entrouPorEmail = string.Equals(
-                    usuario.Email,
-                    identificadorNormalizado,
-                    StringComparison.OrdinalIgnoreCase);
-                if (contaTmp.Papel == Papeis.Cidadao && !entrouPorEmail)
-                {
-                    motivo = $"cidadao-nao-email id={usuario.Id} email={usuario.Email} ident={identificadorNormalizado}";
-                }
-            }
-        }
-
-        if (motivo is not null)
-        {
-            if (identificadorNormalizado.Contains("cidadao", StringComparison.OrdinalIgnoreCase)
-                && identificadorNormalizado.Contains("@", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"AUTHDBG {motivo}");
-            }
             return FalhaComCredenciais();
         }
 
-        var conta = await MontarContaAsync(usuario!);
+        if (!await _usuarios.CheckPasswordAsync(usuario, senha))
+        {
+            return FalhaComCredenciais();
+        }
 
-        var entrouPorEmail2 = string.Equals(
-            usuario!.Email,
+        var conta = await MontarContaAsync(usuario);
+        if (conta is null)
+        {
+            return FalhaComCredenciais();
+        }
+
+        var entrouPorEmail = string.Equals(
+            usuario.Email,
             identificadorNormalizado,
             StringComparison.OrdinalIgnoreCase);
 
-        if (conta!.Papel == Papeis.Cidadao && !entrouPorEmail2)
+        if (conta.Papel == Papeis.Cidadao && !entrouPorEmail)
         {
             return FalhaComCredenciais();
         }
