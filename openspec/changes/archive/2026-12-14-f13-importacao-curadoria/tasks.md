@@ -49,9 +49,10 @@
 - [x] 9.1 Executar `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` e registrar resultados; verificar ausência de regressão (CA-17–CA-19).
 - [x] 9.2 Revisar o diff em relação à `main` para confirmar ausência de segredo, dado pessoal, dependência não autorizada ou alteração de contrato existente; verificar com inspeção do diff (RNF-10, RNF-11).
 - [x] 9.3 Conferir rastreabilidade RF-28, RF-08 (emenda), RF-23 (emenda), RN-14, RNF-12, RNF-13, CA-17–CA-19, DT-43, DT-44, F13, com matriz no PR (F13).
+- [x] 9.4 Arquivar a mudança OpenSpec após a entrega, consolidando a spec em `openspec/specs/importacao-e-curadoria-de-pontos/spec.md` e registrando as pendências no PR.
 
 ## Workflow follow-up
 
-- Abrir PR da branch `feat/f13-importacao-curadoria` para `main` usando `.github/pull_request_template.md`, após as verificações e aprovações exigidas.
-- Integrar na `main` somente por meio do PR, respeitando revisões, checks e proteções da branch.
-- Arquivar a mudança OpenSpec após a entrega e registrar o resultado e as pendências.
+- PR #45 aberto da branch `feat/f13-importacao-curadoria` para `main` usando `.github/pull_request_template.md`, com as verificações e aprovações exigidas.
+- Integrado na `main` por squash no commit `46dffc3`, respeitando revisões, checks e proteções da branch; a branch foi apagada.
+- Mudança OpenSpec arquivada com o resultado e as pendências registrados no PR.
