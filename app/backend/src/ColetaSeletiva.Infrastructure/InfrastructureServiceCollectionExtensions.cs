@@ -1,4 +1,6 @@
 using ColetaSeletiva.Application.Acesso;
+using ColetaSeletiva.Application.Acesso.ExclusaoDeConta;
+using ColetaSeletiva.Application.Acesso.SegundoFator;
 using ColetaSeletiva.Application.Acesso.Coletores;
 using ColetaSeletiva.Application.Acesso.Equipe;
 using ColetaSeletiva.Application.Acesso.PerfilDoCidadao;
@@ -104,6 +106,8 @@ public static class InfrastructureServiceCollectionExtensions
             provedor.GetRequiredService<OrganizacoesPublicasService>());
         services.AddScoped<IVerificacoesDeOrganizacoes, VerificacoesDeOrganizacoesService>();
         services.AddScoped<IAutenticacaoDeContas, AutenticacaoDeContas>();
+        services.AddScoped<IExclusaoDeConta, ExclusaoDeContaService>();
+        services.AddScoped<ISegundoFatorDeContas, SegundoFatorService>();
         services.AddScoped<IAlteracaoDeSenha, AlteracaoDeSenha>();
         services.AddScoped<IRepositorioDeRefreshTokens, RepositorioDeRefreshTokens>();
         services.AddSingleton<IGeradorDeTokenDeAcesso, GeradorDeTokenDeAcesso>();
@@ -125,7 +129,8 @@ public static class InfrastructureServiceCollectionExtensions
                 options.Password.RequireNonAlphanumeric = true;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<ColetaSeletivaDbContext>();
+            .AddEntityFrameworkStores<ColetaSeletivaDbContext>()
+            .AddTokenProvider<AuthenticatorTokenProvider<Usuario>>("Authenticator");
 
         return services;
     }

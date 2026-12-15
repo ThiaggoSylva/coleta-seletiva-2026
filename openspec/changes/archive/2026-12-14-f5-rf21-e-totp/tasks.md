@@ -11,27 +11,27 @@
 
 ## 2. Pendente — código (RF-21)
 
-- [ ] 2.1 Implementar `DELETE /api/v1/conta` para o cidadão autenticado.
-- [ ] 2.2 Verificar a existência de solicitação em Solicitada ou Agendada e bloquear
+- [x] 2.1 Implementar `DELETE /api/v1/conta` para o cidadão autenticado.
+- [x] 2.2 Verificar a existência de solicitação em Solicitada ou Agendada e bloquear
   com explicação.
-- [ ] 2.3 Anonimizar nome, telefone, e-mail e snapshots de solicitação, usando e-mail
+- [x] 2.3 Anonimizar nome, telefone, e-mail e snapshots de solicitação, usando e-mail
   sintético único.
-- [ ] 2.4 Desativar a conta e revogar refresh tokens.
-- [ ] 2.5 Registrar auditoria sem dados pessoais.
-- [ ] 2.6 Garantir que volumes e histórico operacional permaneçam íntegros.
+- [x] 2.4 Desativar a conta e revogar refresh tokens.
+- [x] 2.5 Registrar auditoria sem dados pessoais.
+- [x] 2.6 Garantir que volumes e histórico operacional permaneçam íntegros.
 
 ## 3. Pendente — código (TOTP)
 
-- [ ] 3.1 Implementar habilitar, confirmar e revogar o TOTP para contas de organização.
-- [ ] 3.2 Gerar e validar códigos de recuperação.
-- [ ] 3.3 Exigir segundo fator no login quando o TOTP estiver ativo.
-- [ ] 3.4 Garantir que segredos e códigos de recuperação não apareçam em log nem resposta.
+- [x] 3.1 Implementar habilitar, confirmar e revogar o TOTP para contas de organização.
+- [x] 3.2 Gerar e validar códigos de recuperação.
+- [x] 3.3 Exigir segundo fator no login quando o TOTP estiver ativo.
+- [x] 3.4 Garantir que segredos e códigos de recuperação não apareçam em log nem resposta.
 
 ## 4. Pendente — testes
 
-- [ ] 4.1 Testes de exclusão: sucesso, bloqueio por solicitação aberta, anonimização,
+- [x] 4.1 Testes de exclusão: sucesso, bloqueio por solicitação aberta, anonimização,
   preservação de volumes e histórico, negação entre cidadãos.
-- [ ] 4.2 Testes de TOTP: habilitar e confirmar, código inválido, login com segundo
+- [x] 4.2 Testes de TOTP: habilitar e confirmar, código inválido, login com segundo
   fator, recuperação, revogação, ausência de segredos em log.
 
 ## Pendências registradas

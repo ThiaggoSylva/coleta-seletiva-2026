@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
 
       - name: Configurar .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -38,7 +40,7 @@ jobs:
 
       - name: Restaurar com lockfiles
         working-directory: app/backend
-        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode --verbosity quiet
 
       - name: Verificar formatação
         working-directory: app/backend
@@ -46,7 +48,7 @@ jobs:
 
       - name: Compilar
         working-directory: app/backend
-        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release
+        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release --verbosity quiet
 
       - name: Testes unitários do domínio
         working-directory: app/backend
@@ -67,6 +69,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
 
       - name: Configurar .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -80,19 +84,17 @@ jobs:
 
       - name: Restaurar com lockfiles
         working-directory: app/backend
-        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode --verbosity quiet
 
       - name: Compilar
         working-directory: app/backend
-        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release
+        run: dotnet build ColetaSeletiva.slnx --no-restore --configuration Release --verbosity quiet
 
       - name: Testes de integração
         working-directory: app/backend
         env:
           TESTCONTAINERS_RYUK_DISABLED: "false"
-        run: >-
-          dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj
-          --no-build --no-restore --configuration Release
+        run: dotnet test tests/ColetaSeletiva.IntegrationTests/ColetaSeletiva.IntegrationTests.csproj --no-build --no-restore --configuration Release --logger "console;verbosity=minimal"
 
   frontend:
     name: Frontend (build, formatação e testes)
@@ -101,6 +103,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
 
       - name: Configurar Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -134,6 +138,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
 
       - name: Verificar app/e2e/package.json
         id: check
@@ -154,6 +160,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
 
       - name: Configurar .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -251,7 +259,7 @@ jobs:
 
       - name: Restaurar backend
         working-directory: app/backend
-        run: dotnet restore ColetaSeletiva.slnx --locked-mode
+        run: dotnet restore ColetaSeletiva.slnx --locked-mode --verbosity quiet
 
       - name: Instalar dependências do frontend
         working-directory: app/frontend

@@ -70,6 +70,31 @@ public sealed class IniciarSessaoHandler
         }
 
         var conta = autenticacao.Value;
+
+        if (conta.TwoFactorEnabled)
+        {
+            var codigoTotp = entrada.ObterCodigoSegundoFator();
+            var codigoRecuperacao = entrada.ObterCodigoRecuperacao();
+
+            if (string.IsNullOrWhiteSpace(codigoTotp)
+                && string.IsNullOrWhiteSpace(codigoRecuperacao))
+            {
+                return Result.Fail<SessaoEmitida>(
+                    new ErroNaoAutenticado("Segundo fator necessário."));
+            }
+
+            var verificacao = await _autenticacao.VerificarSegundoFatorAsync(
+                conta.Id,
+                codigoTotp,
+                codigoRecuperacao,
+                cancellationToken);
+
+            if (verificacao.IsFailed)
+            {
+                return Result.Fail<SessaoEmitida>(verificacao.Errors);
+            }
+        }
+
         var agora = _relogio.GetUtcNow();
         var refreshOpaco = RefreshTokenOpaco.Gerar();
 
