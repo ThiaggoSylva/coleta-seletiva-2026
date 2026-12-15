@@ -30,6 +30,14 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
                 new ErroDeAcessoNegado("O segundo fator é exclusivo de contas de organização."));
         }
 
+        if (await _usuarios.GetTwoFactorEnabledAsync(usuario))
+        {
+            return Result.Fail<HabilitarSegundoFatorResposta>(
+                new ErroDeConflito(
+                    "segundo_fator_ja_ativo",
+                    "Revogue o segundo fator antes de gerar uma nova chave."));
+        }
+
         var reset = await _usuarios.ResetAuthenticatorKeyAsync(usuario);
         if (!reset.Succeeded)
         {
@@ -121,7 +129,11 @@ internal sealed class SegundoFatorService : ISegundoFatorDeContas
         {
             await _usuarios.GenerateNewTwoFactorRecoveryCodesAsync(usuario, 0);
         }
-        catch
+        catch (NotSupportedException)
+        {
+            // Provedor de códigos de recuperação indisponível; a desativação já invalida o uso.
+        }
+        catch (ArgumentException)
         {
             // Alguns provedores não aceitam zero; a desativação já invalida o uso.
         }

@@ -75,8 +75,6 @@ public sealed class ContaExclusaoETotpApiTests
             token,
             new { codigo = "000000" });
 
-        Console.WriteLine("CONFIRM INVALID STATUS: " + confirmacao.StatusCode);
-        Console.WriteLine("CONFIRM INVALID BODY: " + await confirmacao.Content.ReadAsStringAsync());
         Assert.AreEqual(HttpStatusCode.BadRequest, confirmacao.StatusCode, await confirmacao.Content.ReadAsStringAsync());
     }
 

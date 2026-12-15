@@ -164,7 +164,7 @@ internal sealed class AutenticacaoDeContas : IAutenticacaoDeContas
         if (!valido)
         {
             return Result.Fail<bool>(
-                new ErroNaoAutenticado(MensagensDeSessao.CredenciaisInvalidas));
+                new ErroDeValidacao("codigo", "Código de segundo fator inválido."));
         }
 
         return Result.Ok(true);
